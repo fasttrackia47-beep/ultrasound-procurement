@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#262b2f" />
+    <title>Закупки · Аппарат УЗИ</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23354fd2'/%3E%3Cpath d='M6 17h5l3-8 5 15 3-7h4' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <div class="window">
+      <div class="chrome" aria-hidden="true">
+        <span class="traffic"><i></i><i></i><i></i></span>
+        <span class="tools" id="browser-left"></span>
+        <span class="tab-title">Закупки · Аппарат УЗИ</span>
+        <span class="tools right" id="browser-right"></span>
+      </div>
+      <main id="app">
+        <noscript
+          >Для работы интерактивного прототипа включите JavaScript.</noscript
+        >
+      </main>
+    </div>
+    <footer class="about">
+      Демонстрационный фрагмент · Значения приведены для примера ·
+      <a href="https://tzfz.ru/ktru/26.60.12.132-00000036"
+        >Копия карточки КТРУ</a
+      >
+    </footer>
+    <div id="announce" class="sr" role="status" aria-live="polite"></div>
+    <dialog id="dialog">
+      <form method="dialog">
+        <h2>Удалить закупку?</h2>
+        <p>Черновик аппарата УЗИ будет удалён из этого браузера.</p>
+        <div class="dialog-actions">
+          <button value="cancel" autofocus>Отмена</button
+          ><button value="delete" class="danger">Удалить</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
