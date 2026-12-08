@@ -21,7 +21,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: mkdir public-site && cp -R index.html app.js catalog.js ui.js style.css fonts icons storybook public-site/
+      - name: Assemble public site
+        run: |
+          mkdir public-site
+          cp -R app.js catalog.js ui.js style.css fonts icons storybook public-site/
+          cp index.html public-site/form.html
+          sed 's|"./index.html"|"./form.html"|' sidebar-preview.html > public-site/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

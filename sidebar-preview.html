@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Госзакупки · Рабочее место закупщика</title>
+<link rel="stylesheet" href="./style.css">
+<style>
+body {--shell-radius:20px;display:grid;grid-template-columns:236px minmax(0,1fr);gap:12px;padding:12px;height:100dvh;background:white}
+iframe {width:100%;height:100%;border:0;border-radius:var(--shell-radius)}
+
+.sidebar { background: #191a1e; color: #f6f7fa; border-radius: var(--shell-radius); padding: 24px 16px; display: flex; flex-direction: column; min-height:0; overflow:auto; }
+.logo { display: flex; align-items: center; gap: 8px; padding: 8px 12px 20px; font-size: 24px; line-height: 32px; font-weight: 500; border-bottom: 1px solid #35383f; margin-bottom: 12px; }
+.sidebar {--accent-light:#aebdff}
+.sidebar-icon {width:20px;height:20px;flex:none;background:currentColor;mask:var(--glyph) center/contain no-repeat}
+.bank-icon {--glyph:url("./icons/bank.svg");width:28px;height:28px;color:var(--accent-light)}
+.briefcase-icon {--glyph:url("./icons/briefcase-01.svg")}
+.book-icon {--glyph:url("./icons/book-open-01.svg")}
+.folder-icon {--glyph:url("./icons/folder.svg")}
+.organization {position:relative;margin-bottom:16px}
+.organization summary {display:grid;grid-template-columns:minmax(0,1fr) 20px;align-items:center;gap:0 8px;padding:12px 16px;border:1px solid #35383f;border-radius:12px;cursor:pointer;list-style:none}
+.organization summary::-webkit-details-marker {display:none}
+.organization summary svg {grid-column:2;grid-row:1 / 3;color:#b4b8c2}
+.organization[open] summary svg {transform:rotate(180deg)}
+.organization-choice {position:absolute;z-index:1;top:calc(100% + 4px);width:100%;padding:12px 16px;border-radius:12px;background:#30333c;font-size:14px}
+.organization small {color:#b4b8c2;font-size:13px}
+.organization strong {grid-column:1;font-size:15px;font-weight:500;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav { display: grid; gap: 4px; }
+.nav__item { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 16px; border-radius: 16px; color: #b4b8c2; font-size: 15px; text-align: left; }
+.nav__item:not(:disabled):hover { background: #30333c; }
+.nav__item[aria-current='page'] { background: #30333c; color: #f6f7fa; font-weight: 500; }
+.nav__item[aria-current='page'] .sidebar-icon { color: var(--accent-light); }
+.user { margin-top: auto; display: flex; align-items: center; gap: 12px; padding: 8px 8px; }
+.user__avatar { width: 36px; height: 36px; border-radius: 999px; background: var(--accent-light); color: #191a1e; display: grid; place-items: center; font-weight: 600; }
+.user b { display: block; font-weight: 500; } .user div span { font-size: 12px; line-height: 16px; color: #abb0bb; }
+
+ .sidebar button {background:transparent}
+.sidebar svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.menu-toggle {display:none}
+@media(max-width:800px){
+body {grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);padding:6px;gap:4px}
+.menu-toggle {display:block;justify-self:start;background:var(--paper);color:var(--blue)}
+.sidebar {display:none;position:absolute;top:54px;bottom:8px;left:6px;width:236px;z-index:2;box-shadow:0 6px 24px #18202b26}
+.sidebar.open {display:flex}
+}
+</style>
+</head>
+<body>
+<button class="menu-toggle" aria-controls="workspace-nav" aria-expanded="false">Меню закупок</button>
+<aside class="sidebar" id="workspace-nav">
+<div class="logo"><span class="sidebar-icon bank-icon" aria-hidden="true"></span>Госзакупки</div>
+<details class="organization"><summary><small>Заказчик</small><strong title="Государственная больница">Государственная больница</strong><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><div class="organization-choice">Государственная больница</div></details>
+<nav class="nav" aria-label="Разделы">
+  <button class="nav__item" aria-current="page"><span class="sidebar-icon briefcase-icon" aria-hidden="true"></span>Закупки</button>
+  <button class="nav__item" disabled><span class="sidebar-icon book-icon" aria-hidden="true"></span>Каталог КТРУ</button>
+  <button class="nav__item" disabled><span class="sidebar-icon folder-icon" aria-hidden="true"></span>Документы</button>
+  <button class="nav__item" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4M10 12h5M10 16h5" /></svg>Журнал</button>
+</nav>
+<div class="user"><span class="user__avatar" aria-hidden="true">ОО</span><div><b>Ольга Орлова</b><span>Закупщик</span></div></div>
+</aside>
+<iframe title="Форма закупки"></iframe>
+<script>
+const preview=document.querySelector("iframe");
+const validRoute=hash=>/^#uz-test(?:\/[a-f0-9-]{36})?$/.test(hash);
+preview.src="./index.html"+(validRoute(location.hash)?location.hash:"");
+window.addEventListener("message",event=>{
+  if(event.source!==preview.contentWindow||event.origin!==location.origin||event.data?.type!=="test-route")return;
+  const hash=event.data.hash;
+  if(hash===""||validRoute(hash))history.replaceState(null,"",location.pathname+location.search+hash);
+});
+const nav=document.querySelector(".sidebar"),toggle=document.querySelector(".menu-toggle");
+function menuOpen(open){nav.classList.toggle("open",open);toggle.setAttribute("aria-expanded",open)}
+toggle.onclick=()=>menuOpen(!nav.classList.contains("open"));
+nav.querySelector('[aria-current="page"]').onclick=()=>{preview.contentDocument.querySelector('[data-action="list"]')?.click();menuOpen(false)};
+document.onkeydown=e=>{if(e.key==="Escape")menuOpen(false)};
+</script>
+</body></html>

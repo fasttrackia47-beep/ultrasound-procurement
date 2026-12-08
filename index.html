@@ -31,6 +31,19 @@
         <button type="submit" class="primary">Сохранить</button>
       </form>
     </dialog>
+    <dialog id="validation-dialog" aria-labelledby="validation-title" aria-describedby="validation-message">
+      <img src="./icons/validation-terrier.png" width="192" height="128" alt="">
+      <div role="status"><h2 id="validation-title"></h2><p id="validation-message"></p></div>
+      <div class="validation-track" aria-hidden="true"><span></span></div>
+    </dialog>
+    <dialog id="validation-success" aria-labelledby="success-title" aria-describedby="success-copy">
+      <img src="./icons/success-terrier.png" width="192" height="128" alt="">
+      <h2 id="success-title">Данные успешно проверены</h2>
+      <p id="success-copy">На этом прототип заканчивается. В рабочей системе вы сможете продолжить оформление заявки или вернуться к списку закупок.</p>
+      <form method="dialog">
+        <button class="primary" value="list" autofocus>Перейти к закупкам</button>
+      </form>
+    </dialog>
     <dialog id="dialog">
       <form method="dialog">
         <h2>Удалить закупку?</h2>

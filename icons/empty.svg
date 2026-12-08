@@ -1,7 +1,7 @@
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g clip-path="url(#clip0_192_2640)">
-<path d="M8 16C12.4183 16 16 12.4183 16 8C16 3.58172 12.4183 0 8 0C3.58172 0 0 3.58172 0 8C0 12.4183 3.58172 16 8 16Z" fill="#EFF0F6"/>
-<rect x="4.80005" y="7.19995" width="6.4" height="1.6" rx="0.8" fill="#596676"/>
+<path d="M0 4C0 1.79086 1.79086 0 4 0H12C14.2091 0 16 1.79086 16 4V12C16 14.2091 14.2091 16 12 16H4C1.79086 16 0 14.2091 0 12V4Z" fill="#FFF2D6"/>
+<rect x="4.80005" y="7.19995" width="6.4" height="1.6" rx="0.8" fill="#875715"/>
 </g>
 <defs>
 <clipPath id="clip0_192_2640">

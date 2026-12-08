@@ -16,7 +16,7 @@ const paths = {
 };
 const assetsByName = {
   warning: new URL("./icons/warning.svg", import.meta.url).href,
-  filled: new URL("./icons/filled.svg", import.meta.url).href,
+  filled: new URL("./icons/filled-square.svg", import.meta.url).href,
   empty: new URL("./icons/empty.svg", import.meta.url).href,
   chevron: new URL("./icons/chevron.svg", import.meta.url).href,
   help: new URL("./icons/help.svg", import.meta.url).href,
@@ -39,6 +39,17 @@ export function icon(name) {
     '"/></svg>'
   );
 }
+const fieldStatuses = {
+  pending: { label: "Ожидает ответа", symbol: icon("empty") },
+  filled: { label: "Ответ сохранён", symbol: icon("filled") },
+  skipped: { label: "Вопрос пропущен", symbol: icon("warning") },
+};
+
+export function fieldStatus(state) {
+  const { label, symbol } = fieldStatuses[state];
+  return `<span class="completion-mark mark-${state}" role="img" aria-label="${label}">${symbol}</span>`;
+}
+
 export function button(action, label, cls = "", aria = "") {
   return (
     '<button type="button" class="' +
