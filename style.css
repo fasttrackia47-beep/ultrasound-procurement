@@ -908,9 +908,7 @@ button:disabled {cursor:default}
 .inline-scroll .inline-characteristics + .inline-characteristics {margin-top:16px}
 .inline-characteristics > header {position:sticky;top:0;z-index:1;background:white;padding:var(--pad) 0 4px}
 .inline-scroll > .primary {width:100%;margin-top:16px}
-.inline-review .review-missing header {position:static;padding-bottom:16px;display:grid;grid-template-columns:var(--answer-inset) minmax(0,1fr)}
-.review-missing header > .icon {width:24px;height:24px;margin-top:2px}
-.review-missing header > .sub {grid-column:2}
+.inline-review .review-missing header {position:static;padding-bottom:16px}
 .review-missing .inline-field:last-child .options:last-child {margin-bottom:0}
 .inline-review .review-missing h3 {color:var(--ink)}
 .compact-header .inline-fields {min-height:0}

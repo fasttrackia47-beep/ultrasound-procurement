@@ -249,9 +249,9 @@ function inlineScreen() {
   const visible = next ? ordered.slice(0, ordered.indexOf(next)+1) : ordered;
   let body;
   const missing = required.filter(q => !testAnswers(q.id).length);
-  const footer = button("inline-review",testReview ? "Проверить ещё раз" : "Проверить описание","primary button-large",testReview && missing.length ? "disabled" : "");
+  const footer = button("inline-review",testReview ? "Проверить ещё раз" : "Проверить описание","primary button-large");
   if (testReview) {
-    body = missing.length ? `<section class="panel content inline-characteristics review-missing"><header>${icon("warning")}<h3 aria-live="polite">${missingHeading(missing.length)}</h3><p class="sub">Ответьте на вопросы ниже и повторите проверку. Если ответов пока нет, можно вернуться к списку закупок и продолжить позже.</p></header><div class="inline-fields">${missing.map(q => inlineField(q,true)).join("")}</div></section>` : "";
+    body = missing.length ? `<section class="panel content inline-characteristics review-missing"><header><h3 aria-live="polite">${missingHeading(missing.length)}</h3><p class="sub">Ответьте на вопросы ниже и повторите проверку. Если ответов пока нет, можно вернуться к списку закупок и продолжить позже.</p></header><div class="inline-fields">${missing.map(q => inlineField(q,true)).join("")}</div></section>` : "";
     body += reviewGroup("required","Заполненные обязательные характеристики",required.filter(q => testAnswers(q.id).length))
       + reviewGroup("optional","Выбранные опциональные характеристики",optional.filter(q => testAnswers(q.id).length));
   } else {
@@ -297,11 +297,9 @@ function scheduleInline(field, skip = false) {
       heading.textContent = missingHeading(remaining);
       if (!remaining) {
         const header = heading.closest("header");
-        header.querySelector(".icon").outerHTML = icon("filled");
         header.querySelector(".sub").textContent = "Проверьте описание ещё раз.";
       }
     }
-    app.querySelector('[data-action="inline-review"]').disabled = remaining > 0;
     const value = field.querySelector(".value");
     value.textContent = testDraft.omitted[field.dataset.field] ? "Не требуется" : testAnswers(field.dataset.field).join(", ");
     return;
