@@ -26,6 +26,9 @@ const key = "ultrasound-procurement-v1";
 const initial = () => ({
   design: designs[1],
   sensor: "Да",
+  sensor2: "Нет",
+  sensor3: "Нет",
+  enabled: { calculations: true, diagonal: true, ports: false },
   frequency: 4,
   calculations: [0, 1],
   diagonal: null,
@@ -64,6 +67,14 @@ try {
     state.calculations = calculations
       .map((_, i) => i)
       .filter((i) => state.calculations.includes(i));
+    for (const key of ["sensor2", "sensor3"]) {
+      state[key] = ["Да", "Нет"].includes(local[key]) ? local[key] : null;
+    }
+    state.enabled = {
+      calculations: !!state.calculations.length || !!local.enabled?.calculations,
+      diagonal: state.diagonal != null || (local.enabled?.diagonal ?? true),
+      ports: state.ports != null || !!local.enabled?.ports,
+    };
     if (state.status !== "draft") state.screen = "list";
   }
 } catch {
@@ -71,7 +82,6 @@ try {
 }
 
 const paths = {
-  search: "M21 21l-3.5-3.5M20 11.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0",
   close: "m6 6 12 12M18 6 6 18",
   back: "M19 12H5m7-7-7 7 7 7",
   next: "M5 12h14m-7-7 7 7-7 7",
@@ -147,9 +157,7 @@ function header() {
     title +
     '</h1><div class="tags"><span class="tag saved"><span class="dot"></span>' +
     (storageOK ? "Черновик сохранён" : "Черновик в этой вкладке") +
-    '</span><span class="tag">КТРУ: ' +
-    code +
-    "</span></div></div>" +
+    "</span>" + (state.screen === "review" ? "" : '<span class="tag">КТРУ: ' + code + "</span>") + "</div></div>" +
     button(
       "menu",
       icon("more"),
@@ -190,7 +198,13 @@ function summaryRow(label, value, target, required = false, editable = false) {
     ">"
   );
 }
+const requiredFields = [
+  ["design", "Конструктивное исполнение"], ["sensor", "Линейный датчик №1"],
+  ["sensor2", "Линейный датчик №2"], ["sensor3", "Линейный датчик №3"],
+];
 function summary(editable = false) {
+  if (editable) return '<div class="summary">' + requiredFields.map(([key, label]) =>
+    summaryRow(label, state[key], key, true, true)).join("") + "</div>";
   const row = (label, value, target, required = false) =>
     summaryRow(label, value, target, required, editable);
   const items = [
@@ -250,6 +264,8 @@ const questions = {
     "Обязательная характеристика",
     ["Да", "Нет"],
   ],
+  sensor2: ["Линейный датчик №2", "", ["Да", "Нет"]],
+  sensor3: ["Линейный датчик №3", "", ["Да", "Нет"]],
   frequency: [
     "Какую минимальную частоту сканирования указать?",
     "Для линейного датчика №1",
@@ -329,83 +345,47 @@ function allowed() {
       ];
 }
 function optionalCharacteristics() {
-  const keys = ["diagonal", "ports"];
-  const labels = ["Диагональ экрана", "Количество портов для датчиков"];
-  const rows = allowed().map((values, i) => {
-    const key = keys[i], label = labels[i], enabled = state[key] != null;
-    const options = values.map(value => {
-      const unit = key === "ports" ? "шт" : value === 21 ? "дюйм" : "дюймов";
-      return `<label class="option"><input type="radio" name="${key}" value="${value}" ${state[key] === value ? "checked" : ""}><span>Не менее ${value} ${unit}</span></label>`;
+  const [diagonals, ports] = allowed();
+  const specs = [
+    ["calculations", "Варианты проведения расчётов", calculations.map((label, value) => ({label, value}))],
+    ["diagonal", "Диагональ экрана", diagonals.map(value => ({value, label: `Не менее ${value} ${value === 21 ? "дюйм" : "дюймов"}`}))],
+    ["ports", "Количество портов для датчиков", ports.map(value => ({value, label: `Не менее ${value} шт`}))],
+  ];
+  const rows = specs.map(([key, label, options]) => {
+    const multi = key === "calculations";
+    const choices = options.map(({value, label}) => {
+      const checked = multi ? state.calculations.includes(value) : state[key] === value;
+      return `<label class="option"><input type="${multi ? "checkbox" : "radio"}" name="${key}" value="${value}" ${checked ? "checked" : ""}><span>${label}</span></label>`;
     }).join("");
-    return `<div class="optional-item"><label class="optional-switch">
-      <input type="checkbox" role="switch" data-toggle="${key}" aria-controls="choices-${key}" ${enabled ? "checked" : ""}>
-      <span id="label-${key}">${label}</span></label>
-      <div class="optional-choices" id="choices-${key}" role="radiogroup" aria-labelledby="label-${key}" ${enabled ? "" : "hidden"}>${options}</div></div>`;
+    return `<div class="optional-item"><label class="optional-switch"><span id="label-${key}">${label}</span>
+      <input type="checkbox" role="switch" data-toggle="${key}" aria-controls="choices-${key}" ${state.enabled[key] ? "checked" : ""}></label>
+      <div class="optional-choices" id="choices-${key}" role="${multi ? "group" : "radiogroup"}" aria-labelledby="label-${key}" ${state.enabled[key] ? "" : "hidden"}>${choices}</div></div>`;
   }).join("");
-  return `<section class="optional panel" aria-label="Добавить характеристики из КТРУ">
-    <div class="optional-title"><h2>Добавить характеристики из КТРУ</h2>
-      ${button("find-characteristic", icon("search"), "optional-icon", 'aria-label="Найти характеристику" aria-controls="optional-search"')}</div>
-    <div class="optional-search" id="optional-search" role="search" hidden>
-      ${icon("search")}<input type="search" aria-label="Найти характеристику" placeholder="Найти характеристику" autocomplete="off">
-      ${button("close-search", icon("close"), "optional-icon", 'aria-label="Закрыть поиск"')}</div>
-    <div class="optional-list">${rows}</div><p class="sub search-empty" role="status" hidden>Характеристики не найдены</p></section>`;
+  return '<section class="optional panel"><h2>Необязательные характеристики из КТРУ</h2>' + rows + '</section>';
 }
-function filterCharacteristics(input) {
-  const card = input.closest(".optional");
-  const normalize = text => text.toLocaleLowerCase("ru").replace(/ё/g, "е").trim().replace(/\s+/g, " ");
-  const query = normalize(input.value);
-  const items = card.querySelectorAll(".optional-item");
-  for (const item of items) {
-    item.hidden = !normalize(item.querySelector(".optional-switch span").textContent).includes(query);
-  }
-  card.querySelector(".search-empty").hidden = Array.from(items).some(item => !item.hidden);
-}
-function setSearchOpen(open, focus = true) {
-  const card = app.querySelector(".optional");
-  const input = card.querySelector('input[type="search"]');
-  card.querySelector(".optional-title").hidden = open;
-  card.querySelector(".optional-search").hidden = !open;
-  if (!open) {
-    input.value = "";
-    filterCharacteristics(input);
-  }
-  if (focus) (open ? input : card.querySelector("[data-action=find-characteristic]")).focus({preventScroll:true});
-}
-app.addEventListener("input", event => {
-  if (event.target.matches(".optional-search input")) filterCharacteristics(event.target);
-});
-app.addEventListener("keydown", event => {
-  if (event.key === "Escape" && event.target.closest(".optional-search")) {
-    event.preventDefault();
-    setSearchOpen(false);
-  }
-});
 function missingRequired() {
-  return [
-    ["design", "Конструктивное исполнение"],
-    ["sensor", "Линейный датчик №1"],
-  ].filter(([key]) => !state[key]);
+  return requiredFields.filter(([key]) => !state[key]);
 }
 function reviewResult() {
   const missing = missingRequired();
+  const total = requiredFields.length, filled = total - missing.length;
+  const optionalCount = [state.calculations.length > 0, state.diagonal != null, state.ports != null].filter(Boolean).length;
   const links = missing.map(([key, label]) =>
-    `<button class="missing-link" type="button" data-edit="${key}">Не заполнено: ${label}</button>`
+    `<button class="missing-link" type="button" data-edit="${key}">${label}${icon("chevron")}</button>`
   ).join("");
-  return (
-    '<aside class="panel sidebar result"><h2>Итог проверки</h2>' +
-    `<p>Обязательные: ${2 - missing.length} из 2</p>` +
-    links + '<p class="sub">Значения из карточки КТРУ</p>' +
-    button("save", state.saved && !missing.length ? "К списку закупок" : "Сохранить описание",
-      "primary", missing.length ? "disabled" : "") +
-    (state.saved && !missing.length ? '<p class="success" role="status">Описание сохранено в черновике закупки</p>' : "") +
-    "</aside>"
-  );
+  return `<aside class="panel sidebar result" aria-label="Итог проверки">
+    <div class="check-progress"><p>Обязательные характеристики</p><strong>${filled} из ${total}</strong>
+    <progress aria-label="Обязательные характеристики" value="${filled}" max="${total}" class="${missing.length ? "" : "complete"}"></progress></div>
+    <div>${links || "Всё обязательное указано"}</div><p class="sub">Необязательные: указано ${optionalCount} из 3</p>
+    <div class="save-group">${missing.length ? '<p class="sub" id="save-hint">Заполните обязательные характеристики</p>' : ""}
+    ${button("save", state.saved && !missing.length ? "К списку закупок" : "Сохранить описание", "primary", missing.length ? 'disabled aria-describedby="save-hint"' : "")}</div>
+    ${state.saved && !missing.length ? '<p class="success" role="status">Описание сохранено в черновике закупки</p>' : ""}
+    <div class="catalog-meta">КТРУ ${code}<br>Значения из справочника</div></aside>`;
 }
 function review() {
-  return '<div class="review-column"><section class="panel question"><div class="content">' +
-    heading("Проверьте описание позиции", "Выберите характеристику, чтобы изменить ответ") +
-    summary(true) + "</div></section>" + optionalCharacteristics() + back() + "</div>" +
-    reviewResult();
+  return '<div class="review-heading">' + heading("Проверьте описание позиции") + '</div>' +
+    '<div class="review-column"><section class="panel content"><h2>Обязательные характеристики</h2>' +
+    summary(true) + "</section>" + optionalCharacteristics() + back() + "</div>" + reviewResult();
 }
 const editDialog = document.querySelector("#edit-dialog");
 const editForm = document.querySelector("#edit-form");
@@ -427,15 +407,23 @@ function openEditor(trigger) {
     editOptions.insertAdjacentHTML("beforeend", '<label class="option"><input type="radio" name="answer" value="-1" ' +
       (state.frequency == null ? "checked" : "") + '><span>Не указывать</span></label>');
   }
+  if (step === "sensor") {
+    const choices = frequencies.map(value => `<label class="option"><input type="radio" name="sensor-frequency" value="${value}" ${state.frequency === value ? "checked" : ""}><span>Не более ${value} МГц</span></label>`).join("");
+    editOptions.insertAdjacentHTML("afterend", `<fieldset class="sensor-frequency" ${state.sensor === "Да" ? "" : "hidden"}><legend>Минимальная частота сканирования</legend>${choices}<label class="option"><input type="radio" name="sensor-frequency" value="" ${state.frequency == null ? "checked" : ""}><span>Не указывать</span></label></fieldset>`);
+  }
   updateEditButton();
   editDialog.showModal();
   (editOptions.querySelector(":checked") || editOptions.querySelector("input")).focus();
 }
 function updateEditButton() {
   editForm.querySelector('[type="submit"]').disabled =
-    ["design", "sensor"].includes(editForm.dataset.step) && !editOptions.querySelector(":checked");
+    requiredFields.some(([key]) => key === editForm.dataset.step) && !editOptions.querySelector(":checked");
 }
-editOptions.addEventListener("change", updateEditButton);
+editOptions.addEventListener("change", () => {
+  updateEditButton();
+  const frequency = editForm.querySelector(".sensor-frequency");
+  if (frequency) frequency.hidden = editOptions.querySelector(":checked")?.value !== "0";
+});
 editForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const step = editForm.dataset.step;
@@ -446,26 +434,15 @@ editForm.addEventListener("submit", (event) => {
   } else if (picks.length) {
     applyChoice(step, picks[0]);
   } else return;
+  if (step === "sensor" && state.sensor === "Да") {
+    state.frequency = Number(editForm.querySelector('[name="sensor-frequency"]:checked')?.value) || null;
+  }
   persist();
   const summaryElement = app.querySelector(".summary");
   summaryElement.outerHTML = summary(true);
   app.querySelector(".result").outerHTML = reviewResult();
   if (step === "design") {
-    const optional = app.querySelector(".optional");
-    const searching = !optional.querySelector(".optional-search").hidden;
-    const query = optional.querySelector('input[type="search"]').value;
-    const enabled = Array.from(optional.querySelectorAll("[data-toggle]:checked"), el => el.dataset.toggle);
-    optional.outerHTML = optionalCharacteristics();
-    if (searching) {
-      setSearchOpen(true, false);
-      const input = app.querySelector(".optional-search input");
-      input.value = query;
-      filterCharacteristics(input);
-    }
-    for (const key of enabled) {
-      app.querySelector('[data-toggle="' + key + '"]').checked = true;
-      document.getElementById("choices-" + key).hidden = false;
-    }
+    app.querySelector(".optional").outerHTML = optionalCharacteristics();
   }
   editDialog.close();
   restoreEditFocus();
@@ -477,7 +454,10 @@ function restoreEditFocus() {
     app.querySelector('.row[data-edit="' + editForm.dataset.step + '"]');
   target?.focus({ preventScroll: true });
 }
-editDialog.addEventListener("close", restoreEditFocus);
+editDialog.addEventListener("close", () => {
+  editForm.querySelector(".sensor-frequency")?.remove();
+  restoreEditFocus();
+});
 
 function list() {
   const content =
@@ -544,6 +524,7 @@ function togglePopup(id, trigger) {
 function applyChoice(step, index) {
   state.saved = false;
   if (step === "frequency") state.frequency = frequencies[index] ?? null;
+  if (step === "sensor2" || step === "sensor3") state[step] = questions[step][2][index];
   if (step === "sensor") {
     state.sensor = questions.sensor[2][index];
     if (state.sensor === "Нет") state.frequency = null;
@@ -559,22 +540,23 @@ app.addEventListener("change", (e) => {
   const input = e.target;
   if (input.closest(".optional")) {
     const key = input.dataset.toggle || input.name;
-    if (!["diagonal", "ports"].includes(key)) return;
+    if (!["diagonal", "ports", "calculations"].includes(key)) return;
     if (input.dataset.toggle) {
+      state.enabled[key] = input.checked;
       const choices = document.getElementById("choices-" + key);
       choices.hidden = !input.checked;
       if (!input.checked) {
-        for (const radio of choices.querySelectorAll("input")) radio.checked = false;
-        state[key] = null;
+        for (const option of choices.querySelectorAll("input")) option.checked = false;
+        state[key] = key === "calculations" ? [] : null;
       }
+    } else if (key === "calculations") {
+      state.calculations = Array.from(app.querySelectorAll('[name="calculations"]:checked'), el => Number(el.value));
     } else {
       state[key] = Number(input.value);
     }
     state.saved = false;
     persist();
-    const save = app.querySelector("[data-action=save]");
-    save.textContent = "Сохранить описание";
-    app.querySelector(".result .success")?.remove();
+    app.querySelector(".result").outerHTML = reviewResult();
     return;
   }
   if (!input.matches("input[type=checkbox][name=answer]")) return;
@@ -583,6 +565,7 @@ app.addEventListener("change", (e) => {
     (el) => Number(el.value),
   );
   state.saved = false;
+  state.enabled.calculations = true;
   persist();
   document.getElementById("summary").innerHTML = summary();
 });
@@ -600,8 +583,6 @@ app.addEventListener("click", (e) => {
   }
   const el = e.target.closest("[data-action]"),
     action = el?.dataset.action;
-  if (action === "find-characteristic") return setSearchOpen(true);
-  if (action === "close-search") return setSearchOpen(false);
   if (action === "menu") return togglePopup("record-menu", el);
   if (action === "help") return togglePopup("help-text", el);
   closePopups();
@@ -614,7 +595,7 @@ app.addEventListener("click", (e) => {
       break;
     case "skip":
       if (state.screen === "frequency") state.frequency = null;
-      if (state.screen === "calculations") state.calculations = [];
+      if (state.screen === "calculations") { state.calculations = []; state.enabled.calculations = false; }
       state.saved = false;
       advance();
       break;

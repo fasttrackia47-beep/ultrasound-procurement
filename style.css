@@ -242,9 +242,6 @@ main {
 .review .summary .value { font-size: 14px; line-height: 20px; }
 .review .summary .value { margin: 0; color: var(--ink); }
 .review .summary .status { margin-top: 20px; width: 20px; height: 20px; }
-.review .summary .required-missing .value,
-.review .summary .required-missing .status { color: #85591e; }
-.review .summary .required-missing .status { background: #fff3da; }
 .result {
   display: flex;
   flex-direction: column;
@@ -664,22 +661,30 @@ dialog p {
 .review .question { min-height: 0; }
 .review .result { align-self: start; }
 .optional { padding: var(--pad); }
-.optional-title, .optional-search, .optional-switch {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.optional-title, .optional-search { min-height: 44px; margin-bottom: 12px; }
-.optional-title { justify-content: space-between; }
-.optional-icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; background: transparent; }
-.optional .icon { width: 20px; height: 20px; color: var(--muted); }
-.optional-icon:hover { background: var(--soft); }
-.optional-search { padding-left: 12px; background: var(--canvas); border-radius: 8px; }
-.optional-search:focus-within { outline: 2px solid var(--blue); }
-.optional-search input { flex: 1; min-width: 0; width: 100%; padding: 0; border: 0; outline: 0; background: transparent; }
-.optional-search > .icon, .optional-switch input { flex: none; }
-.optional-switch { min-height: 44px; cursor: pointer; font-size: 14px; }
-.optional-choices { padding-left: 44px; }
+.review-heading { grid-column: 1 / -1; }
+.review-heading h2 { margin: 0; font-size: 26px; line-height: 36px; }
+.review .content h2 { font-size: 20px; }
+.optional-item { padding: 8px 0; }
+.optional-item + .optional-item { border-top: 1px solid var(--line); }
+.optional-switch { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; font-size: 14px; font-weight: 500; }
+.optional-switch input { flex: none; }
+.sensor-frequency { margin: 0; border: 0; border-top: 1px solid var(--line); padding: 8px 0 0; }
+.sensor-frequency legend { padding: 0 8px 0 0; font-size: 14px; color: var(--muted); }
+.result { font-size: 14px; }
+.check-progress { display: grid; gap: 8px; }
+.check-progress p, .catalog-meta { color: var(--muted); }
+.check-progress strong { font-size: 34px; line-height: 40px; }
+.check-progress progress { appearance: none; width: 100%; height: 4px; border: 0; border-radius: 4px; overflow: hidden; background: var(--soft); }
+progress::-webkit-progress-bar { background: var(--soft); }
+progress::-webkit-progress-value { background: var(--blue); }
+progress.complete::-webkit-progress-value { background: var(--positive); }
+progress::-moz-progress-bar { background: var(--blue); }
+progress.complete::-moz-progress-bar { background: var(--positive); }
+.result .missing-link { display: flex; align-items: center; justify-content: space-between; width: 100%; color: #85591e; text-decoration: none; }
+.result .missing-link .icon { width: 16px; height: 16px; }
+.save-group { display: grid; gap: 8px; }
+.catalog-meta { font-size: 12px; line-height: 18px; }
+@media (min-width: 681px) { .review .result { position: sticky; top: 16px; } }
 .optional-switch input {
   appearance: none;
   width: 32px;
