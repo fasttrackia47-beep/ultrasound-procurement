@@ -33,6 +33,16 @@
       >
     </footer>
     <div id="announce" class="sr" role="status" aria-live="polite"></div>
+    <dialog id="edit-dialog" aria-labelledby="edit-title">
+      <form id="edit-form">
+        <header class="edit-header">
+          <h2 id="edit-title"></h2>
+          <button type="button" class="edit-close" aria-label="Закрыть без сохранения"></button>
+        </header>
+        <div class="options" id="edit-options" aria-labelledby="edit-title"></div>
+        <button type="submit" class="primary">Сохранить</button>
+      </form>
+    </dialog>
     <dialog id="dialog">
       <form method="dialog">
         <h2>Удалить закупку?</h2>

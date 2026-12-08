@@ -693,3 +693,23 @@ dialog p {
 }
 .optional-switch input:checked { background: var(--blue); }
 .optional-switch input:checked::after { transform: translateX(12px); }
+#edit-dialog {
+  width: min(600px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: var(--pad);
+  border-radius: var(--r);
+}
+#edit-dialog::backdrop { background: rgb(24 32 43 / 38%); }
+html:has(#edit-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
+#edit-form {
+  display: grid;
+  gap: 16px;
+}
+.edit-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.edit-header h2 { font-size: 20px; font-weight: 600; line-height: 1.4; }
+.edit-close { flex: none; display: grid; place-items: center; width: 40px; padding: 0; background: transparent; }
+.edit-close:hover { background: var(--soft); }
+#edit-options { margin: 0; }
+#edit-options .option { width: 100%; }
+#edit-form .primary { justify-self: start; min-height: 44px; }
+#edit-form .primary:disabled { background: var(--soft); color: var(--muted); }

@@ -71,6 +71,7 @@ try {
 }
 
 const paths = {
+  close: "m6 6 12 12M18 6 6 18",
   back: "M19 12H5m7-7-7 7 7 7",
   next: "M5 12h14m-7-7 7 7-7 7",
   chevron: "m9 5 7 7-7 7",
@@ -270,11 +271,31 @@ function questionRoute() {
 }
 function question() {
   const step = state.screen,
-    [name, hint, options] = questions[step],
+    [name, hint] = questions[step],
     multi = step === "calculations";
   const route = questionRoute();
   const progress = `Вопрос ${route.indexOf(step) + 1} из ${route.length}`;
-  const opts = options.map((v, i) => {
+  const opts = answerOptions(step);
+  const skip =
+    multi || step === "frequency"
+      ? button("skip", "Пропустить", "textbtn")
+      : "";
+  return (
+    '<section class="panel question"><div class="content">' +
+    heading(name, progress + " · " + hint) +
+    '<div class="options" role="' +
+    (multi ? "group" : "radiogroup") +
+    '" aria-labelledby="view-heading">' +
+    opts.join("") +
+    "</div></div>" +
+    footer(back() + next(multi ? "Проверить описание" : "Продолжить") + skip) +
+    "</section>"
+  );
+}
+function answerOptions(step) {
+  const options = questions[step][2];
+  const multi = step === "calculations";
+  return options.map((v, i) => {
     const checked = multi
       ? state.calculations.includes(i)
       : step === "frequency"
@@ -292,21 +313,6 @@ function question() {
       "</span></label>"
     );
   });
-  const skip =
-    multi || step === "frequency"
-      ? button("skip", "Пропустить", "textbtn")
-      : "";
-  return (
-    '<section class="panel question"><div class="content">' +
-    heading(name, progress + " · " + hint) +
-    '<div class="options" role="' +
-    (multi ? "group" : "radiogroup") +
-    '" aria-labelledby="view-heading">' +
-    opts.join("") +
-    "</div></div>" +
-    footer(back() + next(multi ? "Проверить описание" : "Продолжить") + skip) +
-    "</section>"
-  );
 }
 function allowed() {
   return state.design === designs[0]
@@ -340,16 +346,12 @@ function missingRequired() {
     ["sensor", "Линейный датчик №1"],
   ].filter(([key]) => !state[key]);
 }
-function review() {
+function reviewResult() {
   const missing = missingRequired();
   const links = missing.map(([key, label]) =>
     `<button class="missing-link" type="button" data-edit="${key}">Не заполнено: ${label}</button>`
   ).join("");
   return (
-    '<section class="panel question"><div class="content">' +
-    heading("Проверьте описание позиции", "Выберите характеристику, чтобы изменить ответ") +
-    summary(true) + optionalCharacteristics() +
-    "</div>" + footer(back()) + "</section>" +
     '<aside class="panel sidebar result"><h2>Итог проверки</h2>' +
     `<p>Обязательные: ${2 - missing.length} из 2</p>` +
     links + '<p class="sub">Значения из карточки КТРУ</p>' +
@@ -359,6 +361,78 @@ function review() {
     "</aside>"
   );
 }
+function review() {
+  return '<section class="panel question"><div class="content">' +
+    heading("Проверьте описание позиции", "Выберите характеристику, чтобы изменить ответ") +
+    summary(true) + optionalCharacteristics() + "</div>" + footer(back()) + "</section>" +
+    reviewResult();
+}
+const editDialog = document.querySelector("#edit-dialog");
+const editForm = document.querySelector("#edit-form");
+const editOptions = document.querySelector("#edit-options");
+const closeEditor = editForm.querySelector(".edit-close");
+closeEditor.innerHTML = icon("close");
+closeEditor.addEventListener("click", () => editDialog.close());
+let editTrigger;
+
+function openEditor(trigger) {
+  editTrigger = trigger;
+  const step = trigger.dataset.edit;
+  editForm.dataset.step = step;
+  document.querySelector("#edit-title").textContent =
+    app.querySelector('.row[data-edit="' + step + '"] .label').textContent.replace(/\s*\*$/, "");
+  editOptions.setAttribute("role", step === "calculations" ? "group" : "radiogroup");
+  editOptions.innerHTML = answerOptions(step).join("");
+  if (step === "frequency") {
+    editOptions.insertAdjacentHTML("beforeend", '<label class="option"><input type="radio" name="answer" value="-1" ' +
+      (state.frequency == null ? "checked" : "") + '><span>Не указывать</span></label>');
+  }
+  updateEditButton();
+  editDialog.showModal();
+  (editOptions.querySelector(":checked") || editOptions.querySelector("input")).focus();
+}
+function updateEditButton() {
+  editForm.querySelector('[type="submit"]').disabled =
+    ["design", "sensor"].includes(editForm.dataset.step) && !editOptions.querySelector(":checked");
+}
+editOptions.addEventListener("change", updateEditButton);
+editForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const step = editForm.dataset.step;
+  const picks = Array.from(editOptions.querySelectorAll("input:checked"), input => Number(input.value));
+  if (step === "calculations") {
+    state.calculations = picks;
+    state.saved = false;
+  } else if (picks.length) {
+    applyChoice(step, picks[0]);
+  } else return;
+  persist();
+  const summaryElement = app.querySelector(".summary");
+  summaryElement.outerHTML = summary(true);
+  app.querySelector(".result").outerHTML = reviewResult();
+  if (step === "design") {
+    const optional = app.querySelector(".optional");
+    const open = optional.open;
+    const enabled = Array.from(optional.querySelectorAll("[data-toggle]:checked"), el => el.dataset.toggle);
+    optional.outerHTML = optionalCharacteristics();
+    app.querySelector(".optional").open = open;
+    for (const key of enabled) {
+      app.querySelector('[data-toggle="' + key + '"]').checked = true;
+      document.getElementById("choices-" + key).hidden = false;
+    }
+  }
+  editDialog.close();
+  restoreEditFocus();
+  document.querySelector("#announce").textContent = "Ответ сохранён";
+});
+function restoreEditFocus() {
+  if (editDialog.open) return;
+  const target = editTrigger?.isConnected ? editTrigger :
+    app.querySelector('.row[data-edit="' + editForm.dataset.step + '"]');
+  target?.focus({ preventScroll: true });
+}
+editDialog.addEventListener("close", restoreEditFocus);
+
 function list() {
   const content =
     state.status === "draft"
@@ -421,10 +495,9 @@ function togglePopup(id, trigger) {
   document.getElementById(id).hidden = !open;
   trigger.setAttribute("aria-expanded", String(open));
 }
-function choose(index) {
-  const step = state.screen;
+function applyChoice(step, index) {
   state.saved = false;
-  if (step === "frequency") state.frequency = frequencies[index];
+  if (step === "frequency") state.frequency = frequencies[index] ?? null;
   if (step === "sensor") {
     state.sensor = questions.sensor[2][index];
     if (state.sensor === "Нет") state.frequency = null;
@@ -435,7 +508,6 @@ function choose(index) {
     if (!diags.includes(state.diagonal)) state.diagonal = null;
     if (!ports.includes(state.ports)) state.ports = null;
   }
-  advance();
 }
 app.addEventListener("change", (e) => {
   const input = e.target;
@@ -471,12 +543,13 @@ app.addEventListener("change", (e) => {
 app.addEventListener("click", (e) => {
   const radio = e.target.closest('input[type=radio][name="answer"]');
   if (radio) {
-    choose(Number(radio.value));
+    applyChoice(state.screen, Number(radio.value));
+    advance();
     return;
   }
   const edit = e.target.closest("[data-edit]");
   if (edit) {
-    go(edit.dataset.edit, true);
+    openEditor(edit);
     return;
   }
   const el = e.target.closest("[data-action]"),
