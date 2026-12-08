@@ -1,4 +1,4 @@
-import { button, icon, stepTag } from "../ui.js";
+import { button, icon, positionTags, stepTag } from "../ui.js";
 
 export default { title: "UI/Элементы управления" };
 export const Buttons = { name: "Кнопки", render: () => `<div class="actions">
@@ -6,7 +6,7 @@ export const Buttons = { name: "Кнопки", render: () => `<div class="action
   ${button("continue", "Продолжить " + icon("next"), "primary")}
   ${button("skip", "Пропустить", "textbtn")}</div>` };
 export const Tags = { name: "Теги", render: () => `<div class="tags">
-  <span class="tag saved">Черновик сохранён</span><span class="tag ktru">КТРУ: 26.60.12.132-00000036</span>${stepTag(3,4)}</div>` };
+  ${positionTags("Черновик сохранён", "26.60.12.132-00000036")}${stepTag(3,4)}</div>` };
 export const Options = { name: "Выбор ответа", render: () => `<div class="options">
   <label class="option"><input type="radio" name="answer" checked><span>Да</span></label>
   <label class="option"><input type="radio" name="answer"><span>Нет</span></label>

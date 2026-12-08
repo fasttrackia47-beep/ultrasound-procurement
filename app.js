@@ -1,4 +1,4 @@
-import { icon, button, stepTag, resultPanel } from "./ui.js";
+import { icon, button, positionTags, stepTag, resultPanel } from "./ui.js";
 import { catalog } from "./catalog.js";
 
 const title = "Система ультразвуковой визуализации универсальная, с питанием от сети";
@@ -55,9 +55,7 @@ function header() {
     button("list", icon("back") + " К списку закупок", "backlink") +
     '<header class="header"><div><h1>' +
     title +
-    '</h1><div class="tags"><span class="tag saved"><span class="dot"></span>' +
-    (storageOK ? "Черновик сохранён" : "Черновик в этой вкладке") +
-    "</span>" + (state.page === "review" ? "" : '<span class="tag ktru">КТРУ: ' + code + "</span>") + "</div></div>" +
+    "</h1>" + positionTags(storageOK ? "Черновик сохранён" : "Черновик в этой вкладке", state.page === "review" ? null : code) + "</div>" +
     button(
       "menu",
       icon("more"),
@@ -112,7 +110,7 @@ function rows(fields, editable) {
 }
 function description() {
   const fields = catalog.filter(q => eligible(q) && (answers(q.id).length || state.skipped.includes(q.id)));
-  return fields.length ? rows(fields, false) : '<p class="empty-summary">Здесь появятся выбранные характеристики</p>';
+  return fields.length ? rows(fields, false) : '<p class="empty-summary">Здесь появятся ваши ответы о комплектации аппарата. Перед сохранением вы сможете изменить ответы и заполнить пропущенные характеристики</p>';
 }
 function question() {
   const steps = route(), q = byId.get(state.current), index = steps.findIndex(field => field.id === q.id);

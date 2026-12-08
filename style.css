@@ -150,44 +150,44 @@ main {
   border-radius: var(--r);
 }
 .header {
-  padding: 16px var(--pad);
+  padding: 20px 24px;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 24px;
   position: relative;
 }
 .header h1 {
-  font-size: clamp(20px, 2.1vw, 26px);
+  font-size: 24px;
   font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: -0.035em;
-  margin: 0 0 8px;
+  line-height: 28px;
+  margin: 0 0 12px;
 }
 .tags {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 8px;
 }
 .tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   border-radius: 8px;
   padding: 2px 8px;
   background: var(--soft);
   color: var(--muted);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
 }
 .tag.saved {
-  background: var(--positive-bg);
-  color: var(--positive);
+  background: #e9f5ef;
+  color: #187454;
 }
-.dot {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  background: currentColor;
-  border-radius: 50%;
-  margin: 0 6px 2px 0;
+.more .icon {
+  width: 16px;
+  height: 16px;
 }
 .iconbtn {
   width: 44px;
@@ -611,9 +611,6 @@ dialog p {
   .header h1 {
     font-size: 19px;
   }
-  .tag {
-    font-size: 12px;
-  }
   .question {
     min-height: 0;
   }
@@ -712,10 +709,10 @@ html:has(#edit-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 #edit-form .primary { justify-self: start; min-height: 44px; }
 #edit-form .primary:disabled { background: var(--soft); color: var(--muted); }
 
-:root { --accent-subtle: #c4cefd; --switch-off: #a0adc0; --danger: #bd291e; }
+:root { --accent-subtle: #dfe4ff; --switch-off: #a0adc0; --danger: #bd291e; }
 .tag.ktru { color: var(--blue); background: var(--accent-subtle); }
 .question-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.step-tag { flex: none; padding: 4px 8px; font-size: 14px; font-weight: 700; line-height: 20px; }
+.step-tag { flex: none; padding: 4px 8px; font-size: 14px; font-weight: 400; line-height: 20px; }
 .question-title h2 { font-size: 20px; line-height: 28px; }
 .primary img.icon { filter: brightness(0) invert(1); }
 .status, .status.empty { background: transparent; }
@@ -774,7 +771,6 @@ main { padding: 8px clamp(16px, 3vw, 48px) 24px; }
 @media (max-height: 600px) {
   #app:has(.live-description) { padding-block: 4px 8px; }
   #app:has(.live-description) .backlink { min-height: 32px; }
-  #app:has(.live-description) .header { padding-block: 8px; }
   .grid:has(.live-description) { margin-top: 8px; gap: 8px; }
   .question .actions { padding-block: 8px; }
 }

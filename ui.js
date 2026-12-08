@@ -53,6 +53,11 @@ export function button(action, label, cls = "", aria = "") {
   );
 }
 
+export function positionTags(status, catalogCode) {
+  const catalogTag = catalogCode ? `<span class="tag ktru">КТРУ: ${catalogCode}</span>` : "";
+  return `<div class="tags"><span class="tag saved">${status}</span>${catalogTag}</div>`;
+}
+
 export function stepTag(current, total) {
   return `<span class="tag step-tag" aria-label="Вопрос ${current} из ${total}">${current}/${total}</span>`;
 }
