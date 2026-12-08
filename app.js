@@ -51,11 +51,11 @@ try {
     local &&
     screens.includes(local.screen) &&
     ["draft", "archived", "deleted"].includes(local.status) &&
-    design &&
-    ["Да", "Нет"].includes(local.sensor) &&
+    (design || local.design == null || local.design === "") &&
+    (["Да", "Нет", ""].includes(local.sensor) || local.sensor == null) &&
     Array.isArray(local.calculations)
   ) {
-    state = { ...state, ...local, design };
+    state = { ...state, ...local, design: design || null, sensor: local.sensor || null };
     state.frequency =
       frequencies.includes(state.frequency) && state.sensor === "Да"
         ? state.frequency
@@ -392,30 +392,32 @@ function form() {
     "</form>"
   );
 }
+function missingRequired() {
+  return [
+    ["design", "Конструктивное исполнение"],
+    ["sensor", "Линейный датчик №1"],
+  ].filter(([key]) => !state[key]);
+}
 function review() {
+  const missing = missingRequired();
+  const optionalCount = Number(state.sensor === "Да" && !state.frequency) +
+    Number(!state.calculations.length) + Number(!state.diagonal);
+  const links = missing.map(([key, label]) =>
+    `<button class="missing-link" type="button" data-edit="${key}">Не заполнено: ${label}</button>`
+  ).join("");
   return (
     '<section class="panel question"><div class="content">' +
-    heading(
-      "Проверьте описание позиции",
-      "Выберите характеристику, чтобы изменить ответ",
-    ) +
-    summary(true) +
-    button("parameters", "Добавить параметры", "add") +
-    (state.saved
-      ? '<p class="success" role="status">Описание сохранено в черновике закупки</p>'
-      : "") +
-    "</div>" +
-    footer(
-      back() +
-        button(
-          "save",
-          (state.saved ? "К списку закупок" : "Сохранить описание") +
-            " " +
-            icon("next"),
-          "primary",
-        ),
-    ) +
-    "</section>"
+    heading("Проверьте описание позиции", "Выберите характеристику, чтобы изменить ответ") +
+    summary(true) + button("parameters", "Добавить параметры", "add") +
+    "</div>" + footer(back()) + "</section>" +
+    '<aside class="panel sidebar result"><h2>Итог проверки</h2>' +
+    `<p>Обязательные: ${2 - missing.length} из 2</p>` +
+    `<p>Необязательные: ${optionalCount ? optionalCount + " не указано" : "все указаны"}</p>` +
+    links + '<p class="sub">Значения из карточки КТРУ</p>' +
+    button("save", state.saved && !missing.length ? "К списку закупок" : "Сохранить описание",
+      "primary", missing.length ? "disabled" : "") +
+    (state.saved && !missing.length ? '<p class="success" role="status">Описание сохранено в черновике закупки</p>' : "") +
+    "</aside>"
   );
 }
 function list() {
@@ -545,6 +547,7 @@ app.addEventListener("click", (e) => {
       go("parameters", true);
       break;
     case "save":
+      if (missingRequired().length) break;
       if (state.saved) go("list");
       else {
         state.saved = true;
