@@ -158,7 +158,11 @@ function list() {
 function render() {
   app.innerHTML = state.page === "list" ? list() : header() + '<div class="grid '+(state.page === "review" ? "review" : "")+'">'+(state.page === "review" ? review() : question())+'</div>';
 }
+const radioAdvanceDelay = 750;
+let radioAdvanceTimer;
+
 function navigate(page, current = state.current) {
+  clearTimeout(radioAdvanceTimer);
   state.page = page; state.current = current; persist(); render();
   document.querySelector("#view-heading")?.focus({preventScroll:true});
   window.scrollTo(0,0);
@@ -199,15 +203,28 @@ app.onchange = e => {
     } else updateAnswer(q,Array.from(optional.querySelectorAll("input:checked"),i=>q.options[Number(i.value)]));
     persist(); refreshReview(); return;
   }
-  if(e.target.name!=="answer" || e.target.type!=="checkbox") return;
-  const q=byId.get(state.current);updateAnswer(q,Array.from(app.querySelectorAll('[name=answer]:checked'),i=>q.options[Number(i.value)]));
-  persist();app.querySelector(".live-description .summary").innerHTML=description();app.querySelector("#answer-hint").hidden = true;
+  if (e.target.name === "answer" && e.target.type === "checkbox") saveQuestionSelection();
 };
+function saveQuestionSelection() {
+  const q = byId.get(state.current);
+  const selected = app.querySelectorAll('[name="answer"]:checked');
+  updateAnswer(q, Array.from(selected, input => q.options[Number(input.value)]));
+  persist();
+  app.querySelector(".live-description .summary").innerHTML = description();
+  app.querySelector("#answer-hint").hidden = true;
+}
+
 app.onclick = e => {
   const radio=e.target.closest('input[type=radio][name=answer]');
-  if(radio){const q=byId.get(state.current);updateAnswer(q,[q.options[Number(radio.value)]]);advance();return;}
+  if (radio) {
+    saveQuestionSelection();
+    clearTimeout(radioAdvanceTimer);
+    radioAdvanceTimer = setTimeout(advance, radioAdvanceDelay);
+    return;
+  }
   const target=e.target.closest("[data-edit]");if(target){openEditor(Number(target.dataset.edit));return;}
   const action=e.target.closest("[data-action]")?.dataset.action;
+  if (action) clearTimeout(radioAdvanceTimer);
   const menu=app.querySelector("#record-menu"),trigger=app.querySelector('[data-action=menu]');
   if(menu){menu.hidden=action==="menu" ? !menu.hidden : true;trigger.setAttribute("aria-expanded",String(!menu.hidden));}
   switch(action){
