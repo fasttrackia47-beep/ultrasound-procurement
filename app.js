@@ -275,10 +275,15 @@ function heading(text, sub = "") {
     (sub ? '<p class="sub">' + sub + "</p>" : "")
   );
 }
+function questionRoute() {
+  return ["design", "sensor", ...(state.sensor === "Да" ? ["frequency"] : []), "calculations"];
+}
 function question() {
   const step = state.screen,
     [name, hint, options] = questions[step],
     multi = step === "calculations";
+  const route = questionRoute();
+  const progress = `Вопрос ${route.indexOf(step) + 1} из ${route.length}`;
   const opts = options.map((v, i) => {
     const checked = multi
       ? state.calculations.includes(i)
@@ -303,7 +308,7 @@ function question() {
       : "";
   return (
     '<section class="panel question"><div class="content">' +
-    heading(name, hint) +
+    heading(name, progress + " · " + hint) +
     '<div class="options" role="' +
     (multi ? "group" : "radiogroup") +
     '" aria-labelledby="view-heading">' +
@@ -448,24 +453,12 @@ function render() {
 }
 function advance() {
   if (state.editing) return go("review");
-  const route = [
-    "design",
-    "sensor",
-    ...(state.sensor === "Да" ? ["frequency"] : []),
-    "calculations",
-    "review",
-  ];
+  const route = [...questionRoute(), "review"];
   go(route[route.indexOf(state.screen) + 1] || "review");
 }
 function previous() {
   if (state.editing || state.screen === "parameters") return go("review");
-  const route = [
-    "design",
-    "sensor",
-    ...(state.sensor === "Да" ? ["frequency"] : []),
-    "calculations",
-    "review",
-  ];
+  const route = [...questionRoute(), "review"];
   go(route[route.indexOf(state.screen) - 1] || "list");
 }
 function closePopups(restore = false) {
