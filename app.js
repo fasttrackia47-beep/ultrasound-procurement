@@ -119,8 +119,9 @@ function question() {
   const title = q.id === 1 ? "Какое конструктивное исполнение указать?" : q.required ? "Нужен ли " + q.label.toLowerCase() + "?" : q.label;
   const note = q.parent ? byId.get(q.parent).label : q.required ? "Обязательная характеристика" : "";
   return `<section class="panel question"><div class="content"><div class="question-title"><h2 id="view-heading" tabindex="-1">${title}</h2>${stepTag(index+1,steps.length)}</div><p class="sub">${note}</p>
-    <div class="options" aria-labelledby="view-heading" role="${q.multiple ? "group" : "radiogroup"}">${options(q, answers(q.id), "answer")}</div></div>
-    <div class="actions">${button("back",icon("back"),"iconbtn",'aria-label="Назад"')}${button("continue", (index === steps.length-1 ? "Проверить описание" : "Продолжить")+" "+icon("next"),"primary",answers(q.id).length ? "" : "disabled")}${button("skip","Пропустить","textbtn")}</div></section>
+    <div class="options" aria-labelledby="view-heading" role="${q.multiple ? "group" : "radiogroup"}">${options(q, answers(q.id), "answer")}</div>
+    <p class="error" id="answer-hint" hidden role="alert">Выберите ответ или нажмите «Пропустить»</p></div>
+    <div class="actions">${button("back",icon("back"),"iconbtn",'aria-label="Назад"')}${button("continue", (index === steps.length-1 ? "Проверить описание" : "Продолжить")+" "+icon("next"),"primary")}${button("skip","Пропустить","textbtn")}</div></section>
     <aside class="panel sidebar live-description"><h2>Описание позиции</h2><div class="summary">${description()}</div></aside>`;
 }
 function optionalRow(q) {
@@ -202,7 +203,7 @@ app.onchange = e => {
   }
   if(e.target.name!=="answer" || e.target.type!=="checkbox") return;
   const q=byId.get(state.current);updateAnswer(q,Array.from(app.querySelectorAll('[name=answer]:checked'),i=>q.options[Number(i.value)]));
-  persist();app.querySelector(".live-description .summary").innerHTML=description();app.querySelector('[data-action=continue]').disabled=!answers(q.id).length;
+  persist();app.querySelector(".live-description .summary").innerHTML=description();app.querySelector("#answer-hint").hidden = true;
 };
 app.onclick = e => {
   const radio=e.target.closest('input[type=radio][name=answer]');
@@ -213,7 +214,18 @@ app.onclick = e => {
   if(menu){menu.hidden=action==="menu" ? !menu.hidden : true;trigger.setAttribute("aria-expanded",String(!menu.hidden));}
   switch(action){
     case "skip": updateAnswer(byId.get(state.current),[]);state.skipped.push(state.current);advance();break;
-    case "continue": if(answers(state.current).length)advance();break;
+    case "continue":
+      if (answers(state.current).length) {
+        advance();
+      } else {
+        const hint = app.querySelector("#answer-hint");
+        hint.hidden = false;
+        const firstOption = app.querySelector('[name="answer"]');
+        firstOption.setAttribute("aria-describedby", hint.id);
+        firstOption.focus();
+        hint.scrollIntoView({ block: "nearest" });
+      }
+      break;
     case "back": {const steps=route(),prev=steps[steps.findIndex(q=>q.id===state.current)-1];navigate(prev?"question":"list",prev?.id);break;}
     case "edit": navigate("review");break;
     case "save": if(required.some(q=>!answers(q.id).length))break;
