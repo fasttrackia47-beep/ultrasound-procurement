@@ -258,7 +258,7 @@ function inlineScreen() {
     body = fieldCard("Обязательные характеристики",visible.filter(q => q.required),next,sectionProgress(required,"Обязательные характеристики"))
       + fieldCard("Опциональные характеристики",visible.filter(q => !q.required),next,sectionProgress(optional,"Опциональные характеристики"));
   }
-  return `<div class="inline-screen${compactTestHeader ? " compact-header" : ""}${testReview ? " inline-review" : ""}"><div class="inline-toolbar">${button("list",icon("back")+" К списку закупок","backlink")}${testReview ? "" : button("inline-fill","Заполнить 90% обязательных","textbtn")} </div><section class="panel content"><h2 id="view-heading" tabindex="-1">${title}</h2><p class="sub"><span class="tag step-tag">КТРУ ${code}</span></p></section><div class="inline-scroll">${body}${!testReview && required.every(handled) ? footer : ""}</div>${testReview ? footer : ""}</div>`;
+  return `<div class="inline-screen${compactTestHeader ? " compact-header" : ""}${testReview ? " inline-review" : ""}"><div class="inline-toolbar">${button("list",icon("back")+" К списку закупок","backlink")}${testReview ? "" : button("inline-fill","Заполнить 90% обязательных","textbtn")} </div><section class="panel content"><h2 id="view-heading" tabindex="-1">${title}</h2><p class="sub"><span class="tag step-tag">КТРУ ${code}</span></p></section><div class="inline-scroll">${body}${testReview || required.every(handled) ? footer : ""}</div></div>`;
 }
 function leaveTest() {
   setTestOpen(false);
