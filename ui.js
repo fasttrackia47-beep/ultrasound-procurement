@@ -16,7 +16,7 @@ const paths = {
 };
 const assetsByName = {
   warning: new URL("./icons/warning.svg", import.meta.url).href,
-  filled: new URL("./icons/filled-square.svg", import.meta.url).href,
+  filled: new URL("./icons/answer-confirmed.svg", import.meta.url).href,
   empty: new URL("./icons/empty.svg", import.meta.url).href,
   chevron: new URL("./icons/chevron.svg", import.meta.url).href,
   help: new URL("./icons/help.svg", import.meta.url).href,
