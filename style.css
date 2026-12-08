@@ -388,8 +388,7 @@ main {
   flex: 1;
   min-width: 0;
 }
-.label,
-.legend {
+.label {
   display: block;
   color: var(--muted);
   font-size: 12px;
@@ -404,9 +403,10 @@ main {
   font-weight: 500;
 }
 .status {
+  align-self: flex-start;
   border-radius: 50%;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   color: var(--positive);
   background: var(--positive-bg);
   display: grid;
@@ -417,16 +417,16 @@ main {
   background: var(--soft);
   color: var(--muted);
 }
-.status .icon,
+.status .icon {
+  width: 12px;
+  height: 12px;
+}
 .chev .icon {
   width: 14px;
   height: 14px;
 }
 .chev {
   color: var(--muted);
-}
-.legend {
-  margin-top: 4px;
 }
 .fields {
   display: grid;

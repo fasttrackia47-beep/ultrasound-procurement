@@ -212,7 +212,7 @@ function summary(editable = false) {
     );
   items.push(
     row(
-      "Диагональ экрана · необязательно",
+      "Диагональ экрана",
       state.diagonal ? "Не менее " + Number(state.diagonal) + " дюймов" : null,
       "parameters",
     ),
@@ -228,7 +228,7 @@ function summary(editable = false) {
   return (
     '<div class="summary">' +
     items.join("") +
-    '</div><div class="legend">* Обязательно для заполнения</div>'
+    '</div>'
   );
 }
 function sidebar() {
