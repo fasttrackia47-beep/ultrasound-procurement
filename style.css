@@ -321,7 +321,7 @@ main {
   flex: none;
 }
 .option input:checked {
-  background: #19191c;
+  background: var(--blue);
 }
 @media (hover: hover) {
   .option:hover input[type="radio"] {
