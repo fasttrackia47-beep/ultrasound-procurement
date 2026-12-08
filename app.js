@@ -1,115 +1,55 @@
 import { icon, button, stepTag, resultPanel } from "./ui.js";
-"use strict";
+import { catalog } from "./catalog.js";
 
-const title =
-  "Система ультразвуковой визуализации универсальная, с питанием от сети";
+const title = "Система ультразвуковой визуализации универсальная, с питанием от сети";
 const code = "26.60.12.132-00000036";
-const designs = [
-  "Стационарный, без отделения колесной базы",
-  "Лаптоп, с отделением колесной базы",
-  "Планшет, с отделением колесной базы",
-];
-const calculations = [
-  "Во время исследований",
-  "Из памяти кинопетли",
-  "Из сохраненных файлов",
-];
-const frequencies = [2, 4, 6, 8, 10, 12];
-const screens = [
-  "design",
-  "sensor",
-  "frequency",
-  "calculations",
-  "review",
-  "list",
-];
-const key = "ultrasound-procurement-v1";
-const initial = () => ({
-  design: null,
-  sensor: "Да",
-  sensor2: "Нет",
-  sensor3: "Нет",
-  enabled: { calculations: true, diagonal: true, ports: false },
-  frequency: 4,
-  calculations: [0, 1],
-  diagonal: null,
-  ports: null,
-  screen: "frequency",
-  resume: "frequency",
-  editing: false,
-  saved: false,
-  status: "draft",
-});
+const key = "ultrasound-catalog-v2";
+const required = catalog.filter(q => q.required);
+const byId = new Map(catalog.map(q => [q.id, q]));
 const app = document.querySelector("#app");
-let state = initial(),
-  storageOK = true;
+const fresh = () => ({ answers: {}, enabled: {}, skipped: [], current: 1, page: "question", status: "draft", saved: false });
+let state = fresh(), storageOK = true;
 try {
-  const local = JSON.parse(localStorage.getItem(key));
-  // Older drafts store the same catalog label with ordinary spaces.
-  const savedDesign = String(local?.design ?? "").replaceAll("\u00a0", " ");
-  const design = designs.find(
-    (value) => value.replaceAll("\u00a0", " ") === savedDesign,
-  );
-  if (local?.screen === "parameters") local.screen = "review";
-  if (local?.resume === "parameters") local.resume = "review";
-  if (
-    local &&
-    screens.includes(local.screen) &&
-    ["draft", "archived", "deleted"].includes(local.status) &&
-    (design || local.design == null || local.design === "") &&
-    (["Да", "Нет", ""].includes(local.sensor) || local.sensor == null) &&
-    Array.isArray(local.calculations)
-  ) {
-    state = { ...state, ...local, design: design || null, sensor: local.sensor || null };
-    state.frequency =
-      frequencies.includes(state.frequency) && state.sensor === "Да"
-        ? state.frequency
-        : null;
-    state.calculations = calculations
-      .map((_, i) => i)
-      .filter((i) => state.calculations.includes(i));
-    for (const key of ["sensor2", "sensor3"]) {
-      state[key] = ["Да", "Нет"].includes(local[key]) ? local[key] : null;
-    }
-    state.enabled = {
-      calculations: !!state.calculations.length || !!local.enabled?.calculations,
-      diagonal: state.diagonal != null || (local.enabled?.diagonal ?? true),
-      ports: state.ports != null || !!local.enabled?.ports,
-    };
-    if (state.status !== "draft") state.screen = "list";
-  }
-} catch {
-  storageOK = false;
-}
-
-document.querySelector("#browser-left").innerHTML =
-  icon("sidebar") + icon("left") + icon("chevron");
-document.querySelector("#browser-right").innerHTML =
-  icon("share") + icon("plus") + icon("tabs");
+  const draft = JSON.parse(localStorage.getItem(key));
+  if (draft && draft.answers && Array.isArray(draft.skipped) && byId.has(draft.current)) state = draft;
+} catch { storageOK = false; }
 
 function persist() {
-  try {
-    localStorage.setItem(key, JSON.stringify(state));
-    storageOK = true;
-  } catch {
-    storageOK = false;
+  try { localStorage.setItem(key, JSON.stringify(state)); storageOK = true; }
+  catch { storageOK = false; }
+}
+state.enabled ??= {};
+const answers = id => state.answers[id] || [];
+function eligible(q) {
+  if (q.parent && !answers(q.parent).includes("Да")) return false;
+  if (q.id === 33) return answers(32).includes("Да");
+  if (q.id === 21) return [0,1].includes(byId.get(1).options.indexOf(answers(1)[0]));
+  return true;
+}
+function choices(q) {
+  const design = byId.get(1).options.indexOf(answers(1)[0]);
+  return q.options.filter(v => {
+    if (!v.includes("(для ")) return true;
+    return v.includes("стационарного") ? design === 0 : design === 1 || design === 2;
+  });
+}
+function route() {
+  return required.flatMap(q => [q, ...catalog.filter(c => c.parent === q.id && eligible(c))]);
+}
+function updateAnswer(q, values) {
+  state.answers[q.id] = values;
+  state.skipped = state.skipped.filter(id => id !== q.id);
+  for (const field of catalog) {
+    if (!eligible(field)) {
+      delete state.answers[field.id];
+      delete state.enabled[field.id];
+      state.skipped = state.skipped.filter(id => id !== field.id);
+    } else if (state.answers[field.id]) {
+      state.answers[field.id] = answers(field.id).filter(v => choices(field).includes(v));
+    }
   }
+  state.saved = false;
 }
-function go(screen, editing = false) {
-  if (screen === "frequency" && state.sensor === "Нет") screen = "calculations";
-  if (screen !== "list") state.resume = screen;
-  state.screen = screen;
-  state.editing = editing;
-  persist();
-  render();
-  document.querySelector("#view-heading")?.focus({ preventScroll: true });
-  window.scrollTo(0, 0);
-}
-const back = () =>
-  button("back", icon("back"), "iconbtn", 'aria-label="Назад"');
-const next = (label) =>
-  button("continue", label + " " + icon("next"), "primary");
-const footer = (controls) => '<div class="actions">' + controls + "</div>";
 function header() {
   return (
     button("list", icon("back") + " К списку закупок", "backlink") +
@@ -117,7 +57,7 @@ function header() {
     title +
     '</h1><div class="tags"><span class="tag saved"><span class="dot"></span>' +
     (storageOK ? "Черновик сохранён" : "Черновик в этой вкладке") +
-    "</span>" + (state.screen === "review" ? "" : '<span class="tag ktru">КТРУ: ' + code + "</span>") + "</div></div>" +
+    "</span>" + (state.page === "review" ? "" : '<span class="tag ktru">КТРУ: ' + code + "</span>") + "</div></div>" +
     button(
       "menu",
       icon("more"),
@@ -158,436 +98,133 @@ function summaryRow(label, value, target, required = false, editable = false) {
     ">"
   );
 }
-const requiredFields = [
-  ["design", "Конструктивное исполнение"], ["sensor", "Линейный датчик №1"],
-  ["sensor2", "Линейный датчик №2"], ["sensor3", "Линейный датчик №3"],
-];
-function summary(editable = false) {
-  if (editable) return '<div class="summary">' + requiredFields.map(([key, label]) =>
-    summaryRow(label, state[key], key, true, true)).join("") + "</div>";
-  const row = (label, value, target, required = false) =>
-    summaryRow(label, value, target, required, editable);
-  const items = [
-    row("Конструктивное исполнение", state.design, "design", true),
-    row("Линейный датчик №1", state.sensor, "sensor", true),
-  ];
-  if (state.sensor === "Да")
-    items.push(
-      row(
-        "Минимальная частота сканирования",
-        state.frequency ? "Не более " + state.frequency + " МГц" : null,
-        "frequency",
-      ),
-    );
-  if (!["design", "sensor", "frequency"].includes(state.screen))
-    items.push(
-      row(
-        "Варианты проведения расчётов",
-        state.calculations
-          .map((i, k) => (k ? calculations[i].toLowerCase() : calculations[i]))
-          .join(", "),
-        "calculations",
-      ),
-    );
-  if (!editable && state.diagonal)
-    items.push(row("Диагональ экрана", "Не менее " + state.diagonal + " дюйм.", ""));
-  if (!editable && state.ports)
-    items.push(row("Количество портов для датчиков", "Не менее " + state.ports + " шт", ""));
-  return (
-    '<div class="summary">' +
-    items.join("") +
-    '</div>'
-  );
+function fullLabel(q) {
+  return q.parent ? q.label + " · " + byId.get(q.parent).label : q.label;
 }
-function sidebar() {
-  return (
-    '<aside class="panel sidebar"><div class="help"><h2>Описание позиции</h2>' +
-    button(
-      "help",
-      icon("help"),
-      "helpbtn",
-      'aria-label="Как формируется описание" aria-expanded="false" aria-controls="help-text"',
-    ) +
-    '<span class="tooltip" id="help-text" hidden>Описание заполняется по мере ответов</span></div><div id="summary">' +
-    summary() +
-    "</div></aside>"
-  );
+function options(q, selected, name) {
+  return choices(q).map(v => {
+    const index = q.options.indexOf(v);
+    return `<label class="option"><input type="${q.multiple ? "checkbox" : "radio"}" name="${name}" value="${index}" ${selected.includes(v) ? "checked" : ""}><span>${v}</span></label>`;
+  }).join("");
 }
-const questions = {
-  design: [
-    "Какое конструктивное исполнение указать?",
-    "Обязательная характеристика",
-    designs,
-  ],
-  sensor: [
-    "Нужен ли линейный датчик №1?",
-    "Обязательная характеристика",
-    ["Да", "Нет"],
-  ],
-  sensor2: ["Линейный датчик №2", "", ["Да", "Нет"]],
-  sensor3: ["Линейный датчик №3", "", ["Да", "Нет"]],
-  frequency: [
-    "Какую минимальную частоту сканирования указать?",
-    "Для линейного датчика №1",
-    frequencies.map((x) => "Не более " + x + " МГц"),
-  ],
-  calculations: [
-    "Когда нужно выполнять расчёты?",
-    "Можно выбрать несколько вариантов",
-    calculations,
-  ],
-};
-function heading(text, sub = "") {
-  return (
-    '<h2 id="view-heading" tabindex="-1">' +
-    text +
-    "</h2>" +
-    (sub ? '<p class="sub">' + sub + "</p>" : "")
-  );
+function rows(fields, editable) {
+  return fields.map(q => summaryRow(fullLabel(q), answers(q.id).join(", "), q.id, q.required, editable)).join("");
 }
-function questionRoute() {
-  return ["design", "sensor", ...(state.sensor === "Да" ? ["frequency"] : []), "calculations"];
+function description() {
+  const fields = catalog.filter(q => eligible(q) && (answers(q.id).length || state.skipped.includes(q.id)));
+  return fields.length ? rows(fields, false) : '<p class="empty-summary">Здесь появятся выбранные характеристики</p>';
 }
 function question() {
-  const step = state.screen,
-    [name, hint] = questions[step],
-    multi = step === "calculations";
-  const route = questionRoute();
-  const progress = stepTag(route.indexOf(step) + 1, route.length);
-  const opts = answerOptions(step);
-  const skip =
-    route.includes(step)
-      ? button("skip", "Пропустить", "textbtn")
-      : "";
-  return (
-    '<section class="panel question"><div class="content">' +
-    '<div class="question-title">' + heading(name) + progress + '</div>' + (hint && !multi ? '<p class="sub">' + hint + '</p>' : '') +
-    '<div class="options" role="' +
-    (multi ? "group" : "radiogroup") +
-    '" aria-labelledby="view-heading">' +
-    opts.join("") +
-    "</div></div>" +
-    footer(back() + next(multi ? "Проверить описание" : "Продолжить") + skip) +
-    "</section>"
-  );
+  const steps = route(), q = byId.get(state.current), index = steps.findIndex(field => field.id === q.id);
+  const title = q.id === 1 ? "Какое конструктивное исполнение указать?" : q.required ? "Нужен ли " + q.label.toLowerCase() + "?" : q.label;
+  const note = q.parent ? byId.get(q.parent).label : q.required ? "Обязательная характеристика" : "";
+  return `<section class="panel question"><div class="content"><div class="question-title"><h2 id="view-heading" tabindex="-1">${title}</h2>${stepTag(index+1,steps.length)}</div><p class="sub">${note}</p>
+    <div class="options" aria-labelledby="view-heading" role="${q.multiple ? "group" : "radiogroup"}">${options(q, answers(q.id), "answer")}</div></div>
+    <div class="actions">${button("back",icon("back"),"iconbtn",'aria-label="Назад"')}${button("continue", (index === steps.length-1 ? "Проверить описание" : "Продолжить")+" "+icon("next"),"primary",answers(q.id).length ? "" : "disabled")}${button("skip","Пропустить","textbtn")}</div></section>
+    <aside class="panel sidebar live-description"><h2>Описание позиции</h2><div class="summary">${description()}</div></aside>`;
 }
-function answerOptions(step) {
-  const options = questions[step][2];
-  const multi = step === "calculations";
-  return options.map((v, i) => {
-    const checked = multi
-      ? state.calculations.includes(i)
-      : step === "frequency"
-        ? frequencies[i] === state.frequency
-        : state[step] === v;
-    return (
-      '<label class="option"><input name="answer" type="' +
-      (multi ? "checkbox" : "radio") +
-      '" value="' +
-      i +
-      '" ' +
-      (checked ? "checked" : "") +
-      "><span>" +
-      v +
-      "</span></label>"
-    );
-  });
+function optionalRow(q) {
+  const on = Boolean(answers(q.id).length || state.enabled[q.id]);
+  return `<div class="optional-item"><label class="optional-switch">${q.label}
+    <input type="checkbox" role="switch" data-toggle="${q.id}" aria-controls="choices-${q.id}" ${on ? "checked" : ""}></label>
+    <div class="optional-choices" id="choices-${q.id}" data-optional="${q.id}" ${on ? "" : "hidden"}>${options(q,answers(q.id),"optional-"+q.id)}</div></div>`;
 }
-function allowed() {
-  return state.design === designs[0]
-    ? [
-        [15, 17, 19, 21],
-        [1, 2, 3, 4],
-      ]
-    : [
-        [10, 12, 15],
-        [1, 2, 3],
-      ];
-}
-function optionalCharacteristics() {
-  const [diagonals, ports] = allowed();
-  const specs = [
-    ["calculations", "Варианты проведения расчётов", calculations.map((label, value) => ({label, value}))],
-    ["diagonal", "Диагональ экрана", diagonals.map(value => ({value, label: `Не менее ${value} ${value === 21 ? "дюйм" : "дюймов"}`}))],
-    ["ports", "Количество портов для датчиков", ports.map(value => ({value, label: `Не менее ${value} шт`}))],
-  ];
-  const rows = specs.map(([key, label, options]) => {
-    const multi = key === "calculations";
-    const choices = options.map(({value, label}) => {
-      const checked = multi ? state.calculations.includes(value) : state[key] === value;
-      return `<label class="option"><input type="${multi ? "checkbox" : "radio"}" name="${key}" value="${value}" ${checked ? "checked" : ""}><span>${label}</span></label>`;
-    }).join("");
-    return `<div class="optional-item"><label class="optional-switch"><span id="label-${key}">${label}</span>
-      <input type="checkbox" role="switch" data-toggle="${key}" aria-controls="choices-${key}" ${state.enabled[key] ? "checked" : ""}></label>
-      <div class="optional-choices" id="choices-${key}" role="${multi ? "group" : "radiogroup"}" aria-labelledby="label-${key}" ${state.enabled[key] ? "" : "hidden"}>${choices}</div></div>`;
-  }).join("");
-  return '<section class="optional panel"><h2>Необязательные характеристики из КТРУ</h2>' + rows + '</section>';
-}
-function missingRequired() {
-  return requiredFields.filter(([key]) => !state[key]);
-}
-function reviewResult() {
-  const count = [state.calculations.length > 0, state.diagonal != null, state.ports != null].filter(Boolean).length;
-  return resultPanel(missingRequired(), requiredFields.length, count, state.saved);
+function refreshReview() {
+  const opened = new Set(Array.from(app.querySelectorAll("details[open]"), d => d.dataset.group));
+  const focus = document.activeElement;
+  const selector = focus?.dataset.toggle ? '[data-toggle="'+focus.dataset.toggle+'"]' :
+    focus?.name?.startsWith("optional-") ? 'input[name="'+focus.name+'"][value="'+focus.value+'"]' : null;
+  render();
+  for (const d of app.querySelectorAll("details")) d.open = opened.has(d.dataset.group);
+  if (selector) app.querySelector(selector)?.focus({preventScroll:true});
 }
 function review() {
-  return '<div class="review-column"><section class="panel content"><h2>Обязательные характеристики</h2>' +
-    summary(true) + "</section>" + optionalCharacteristics() + back() + "</div>" + reviewResult();
-}
-const editDialog = document.querySelector("#edit-dialog");
-const editForm = document.querySelector("#edit-form");
-const editOptions = document.querySelector("#edit-options");
-const closeEditor = editForm.querySelector(".edit-close");
-closeEditor.innerHTML = icon("close");
-closeEditor.addEventListener("click", () => editDialog.close());
-let editTrigger;
-
-function openEditor(trigger) {
-  editTrigger = trigger;
-  const step = trigger.dataset.edit;
-  editForm.dataset.step = step;
-  document.querySelector("#edit-title").textContent =
-    app.querySelector('.row[data-edit="' + step + '"] .label').textContent.replace(/\s*\*$/, "");
-  editOptions.setAttribute("role", step === "calculations" ? "group" : "radiogroup");
-  editOptions.innerHTML = answerOptions(step).join("");
-  if (step === "frequency") {
-    editOptions.insertAdjacentHTML("beforeend", '<label class="option"><input type="radio" name="answer" value="-1" ' +
-      (state.frequency == null ? "checked" : "") + '><span>Не указывать</span></label>');
+  const optional = catalog.filter(q => !q.required && eligible(q));
+  const groups = new Map();
+  for (const q of optional) {
+    const label = q.parent ? byId.get(q.parent).label : "Общие характеристики";
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label).push(q);
   }
-  if (step === "sensor") {
-    const choices = frequencies.map(value => `<label class="option"><input type="radio" name="sensor-frequency" value="${value}" ${state.frequency === value ? "checked" : ""}><span>Не более ${value} МГц</span></label>`).join("");
-    editOptions.insertAdjacentHTML("afterend", `<fieldset class="sensor-frequency" ${state.sensor === "Да" ? "" : "hidden"}><legend>Минимальная частота сканирования</legend>${choices}<label class="option"><input type="radio" name="sensor-frequency" value="" ${state.frequency == null ? "checked" : ""}><span>Не указывать</span></label></fieldset>`);
-  }
-  updateEditButton();
-  editDialog.showModal();
-  (editOptions.querySelector(":checked") || editOptions.querySelector("input")).focus();
+  const missing = required.filter(q => !answers(q.id).length).map(q => [q.id,q.label]);
+  return `<div class="review-column"><section class="panel content"><h2 id="view-heading" tabindex="-1">Обязательные характеристики</h2><div class="summary">${rows(required,true)}</div></section>
+    <section class="optional panel"><h2>Необязательные характеристики из КТРУ</h2>${Array.from(groups, ([label,fields]) => `<details class="catalog-group" data-group="${fields[0].id}"><summary>${label} <small>${fields.filter(q=>answers(q.id).length).length}/${fields.length}</small></summary>${fields.map(optionalRow).join("")}</details>`).join("")}</section></div>
+    ${resultPanel(missing, required.length, optional.filter(q => answers(q.id).length).length, state.saved, optional.length)}`;
 }
-function updateEditButton() {
-  editForm.querySelector('[type="submit"]').disabled =
-    requiredFields.some(([key]) => key === editForm.dataset.step) && !editOptions.querySelector(":checked");
-}
-editOptions.addEventListener("change", () => {
-  updateEditButton();
-  const frequency = editForm.querySelector(".sensor-frequency");
-  if (frequency) frequency.hidden = editOptions.querySelector(":checked")?.value !== "0";
-});
-editForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const step = editForm.dataset.step;
-  const picks = Array.from(editOptions.querySelectorAll("input:checked"), input => Number(input.value));
-  if (step === "calculations") {
-    state.calculations = picks;
-    state.saved = false;
-  } else if (picks.length) {
-    applyChoice(step, picks[0]);
-  } else return;
-  if (step === "sensor" && state.sensor === "Да") {
-    state.frequency = Number(editForm.querySelector('[name="sensor-frequency"]:checked')?.value) || null;
-  }
-  persist();
-  const summaryElement = app.querySelector(".summary");
-  summaryElement.outerHTML = summary(true);
-  app.querySelector(".result").outerHTML = reviewResult();
-  if (step === "design") {
-    app.querySelector(".optional").outerHTML = optionalCharacteristics();
-  }
-  editDialog.close();
-  restoreEditFocus();
-  document.querySelector("#announce").textContent = "Ответ сохранён";
-});
-function restoreEditFocus() {
-  if (editDialog.open) return;
-  const target = editTrigger?.isConnected ? editTrigger :
-    app.querySelector('.row[data-edit="' + editForm.dataset.step + '"]');
-  target?.focus({ preventScroll: true });
-}
-editDialog.addEventListener("close", () => {
-  editForm.querySelector(".sensor-frequency")?.remove();
-  restoreEditFocus();
-});
-
 function list() {
-  const content =
-    state.status === "draft"
-      ? '<article class="record"><div><h2>Аппарат УЗИ</h2><p class="sub">КТРУ ' +
-        code +
-        '</p></div><span class="tag">Черновик</span>' +
-        button("resume", "Продолжить заполнение " + icon("next")) +
-        "</article>"
-      : '<div class="record"><div><p>Закупка «Аппарат УЗИ» ' +
-        (state.status === "archived" ? "в архиве" : "удалена") +
-        "</p>" +
-        button("reset", "Начать пример заново") +
-        "</div></div>";
-  return (
-    '<section class="list"><h1 id="view-heading" tabindex="-1">Закупки</h1>' +
-    content +
-    "</section>"
-  );
+  return `<section class="list"><h1 id="view-heading" tabindex="-1">Закупки</h1><article class="record">${state.status === "draft"
+    ? '<div><h2>Аппарат УЗИ</h2><p class="sub">КТРУ '+code+'</p></div>'+button("resume",state.saved ? "Открыть описание" : "Продолжить заполнение")
+    : '<p>'+ (state.status === "archived" ? "Закупка в архиве" : "Закупка удалена")+'</p>'+button("reset","Начать новую закупку")}</article></section>`;
 }
 function render() {
-  const step = state.screen;
-  app.innerHTML =
-    step === "list"
-      ? list()
-      : header() +
-        '<div class="grid ' +
-        (step === "review" ? "review" : "") +
-        '">' +
-        (step === "review"
-          ? review()
-          : question() + sidebar()) +
-        "</div>";
+  app.innerHTML = state.page === "list" ? list() : header() + '<div class="grid '+(state.page === "review" ? "review" : "")+'">'+(state.page === "review" ? review() : question())+'</div>';
+}
+function navigate(page, current = state.current) {
+  state.page = page; state.current = current; persist(); render();
+  document.querySelector("#view-heading")?.focus({preventScroll:true});
+  window.scrollTo(0,0);
 }
 function advance() {
-  if (state.editing) return go("review");
-  const route = [...questionRoute(), "review"];
-  go(route[route.indexOf(state.screen) + 1] || "review");
+  const steps = route(), next = steps[steps.findIndex(q=>q.id===state.current)+1];
+  navigate(next ? "question" : "review", next?.id);
 }
-function previous() {
-  if (state.editing) return go("review");
-  const route = [...questionRoute(), "review"];
-  go(route[route.indexOf(state.screen) - 1] || "list");
+const edit = document.querySelector("#edit-dialog"), form = document.querySelector("#edit-form");
+let editing;
+form.querySelector(".edit-close").innerHTML = icon("close");
+form.querySelector(".edit-close").onclick = () => edit.close();
+function openEditor(id) {
+  editing = byId.get(id);
+  document.querySelector("#edit-title").textContent=fullLabel(editing);
+  document.querySelector("#edit-options").innerHTML=options(editing,answers(id),"edit-answer");
+  form.querySelector('[type=submit]').disabled=editing.required && !answers(id).length;
+  form.querySelector(".clear-answer")?.remove();
+  if (!editing.required) form.querySelector('[type=submit]').insertAdjacentHTML("afterend",button("clear","Не указывать","textbtn clear-answer"));
+  edit.showModal();
 }
-function closePopups(restore = false) {
-  for (const [id, action] of [
-    ["record-menu", "menu"],
-    ["help-text", "help"],
-  ]) {
-    const pop = document.getElementById(id);
-    if (!pop || pop.hidden) continue;
-    pop.hidden = true;
-    const trigger = app.querySelector('[data-action="' + action + '"]');
-    trigger.setAttribute("aria-expanded", "false");
-    if (restore) trigger.focus();
-  }
+form.onchange = () => { form.querySelector('[type=submit]').disabled=false; };
+function saveEdit(values) {
+  const expanded=Array.from(app.querySelectorAll("details[open]"),d=>d.querySelector("summary").firstChild.textContent);
+  updateAnswer(editing,values);persist();edit.close();render();
+  for(const d of app.querySelectorAll("details")) d.open=expanded.includes(d.querySelector("summary").firstChild.textContent);
+  app.querySelector('[data-edit="'+editing.id+'"]')?.focus({preventScroll:true});
 }
-function togglePopup(id, trigger) {
-  const open = document.getElementById(id).hidden;
-  closePopups();
-  document.getElementById(id).hidden = !open;
-  trigger.setAttribute("aria-expanded", String(open));
-}
-function applyChoice(step, index) {
-  state.saved = false;
-  if (step === "frequency") state.frequency = frequencies[index] ?? null;
-  if (step === "sensor2" || step === "sensor3") state[step] = questions[step][2][index];
-  if (step === "sensor") {
-    state.sensor = questions.sensor[2][index];
-    if (state.sensor === "Нет") state.frequency = null;
+form.onclick = e => { if(e.target.closest('[data-action=clear]')) saveEdit([]); };
+form.onsubmit = e => { e.preventDefault();saveEdit(Array.from(form.querySelectorAll("input:checked"),i=>editing.options[Number(i.value)])); };
+app.onchange = e => {
+  const toggle=e.target.closest("[data-toggle]"), optional=e.target.closest("[data-optional]");
+  if(toggle || optional){
+    const q=byId.get(Number(toggle ? toggle.dataset.toggle : optional.dataset.optional));
+    if(toggle){
+      state.enabled[q.id]=toggle.checked;
+      if(!toggle.checked) updateAnswer(q,[]);
+    } else updateAnswer(q,Array.from(optional.querySelectorAll("input:checked"),i=>q.options[Number(i.value)]));
+    persist(); refreshReview(); return;
   }
-  if (step === "design") {
-    state.design = designs[index];
-    const [diags, ports] = allowed();
-    if (!diags.includes(state.diagonal)) state.diagonal = null;
-    if (!ports.includes(state.ports)) state.ports = null;
+  if(e.target.name!=="answer" || e.target.type!=="checkbox") return;
+  const q=byId.get(state.current);updateAnswer(q,Array.from(app.querySelectorAll('[name=answer]:checked'),i=>q.options[Number(i.value)]));
+  persist();app.querySelector(".live-description .summary").innerHTML=description();app.querySelector('[data-action=continue]').disabled=!answers(q.id).length;
+};
+app.onclick = e => {
+  const radio=e.target.closest('input[type=radio][name=answer]');
+  if(radio){const q=byId.get(state.current);updateAnswer(q,[q.options[Number(radio.value)]]);advance();return;}
+  const target=e.target.closest("[data-edit]");if(target){openEditor(Number(target.dataset.edit));return;}
+  const action=e.target.closest("[data-action]")?.dataset.action;
+  const menu=app.querySelector("#record-menu"),trigger=app.querySelector('[data-action=menu]');
+  if(menu){menu.hidden=action==="menu" ? !menu.hidden : true;trigger.setAttribute("aria-expanded",String(!menu.hidden));}
+  switch(action){
+    case "skip": updateAnswer(byId.get(state.current),[]);state.skipped.push(state.current);advance();break;
+    case "continue": if(answers(state.current).length)advance();break;
+    case "back": {const steps=route(),prev=steps[steps.findIndex(q=>q.id===state.current)-1];navigate(prev?"question":"list",prev?.id);break;}
+    case "edit": navigate("review");break;
+    case "save": if(required.some(q=>!answers(q.id).length))break;
+      if(state.saved)navigate("list");else{state.saved=true;persist();render();document.querySelector("[data-action=save]").focus();}break;
+    case "resume": navigate(state.saved || state.inReview ? "review" : "question");break;
+    case "list": state.inReview=state.page==="review";navigate("list");break;
+    case "archive": state.status="archived";navigate("list");break;
+    case "delete": document.querySelector("#dialog").showModal();break;
+    case "reset": state=fresh();navigate("question",1);break;
   }
-}
-app.addEventListener("change", (e) => {
-  const input = e.target;
-  if (input.closest(".optional")) {
-    const key = input.dataset.toggle || input.name;
-    if (!["diagonal", "ports", "calculations"].includes(key)) return;
-    if (input.dataset.toggle) {
-      state.enabled[key] = input.checked;
-      const choices = document.getElementById("choices-" + key);
-      choices.hidden = !input.checked;
-      if (!input.checked) {
-        for (const option of choices.querySelectorAll("input")) option.checked = false;
-        state[key] = key === "calculations" ? [] : null;
-      }
-    } else if (key === "calculations") {
-      state.calculations = Array.from(app.querySelectorAll('[name="calculations"]:checked'), el => Number(el.value));
-    } else {
-      state[key] = Number(input.value);
-    }
-    state.saved = false;
-    persist();
-    app.querySelector(".result").outerHTML = reviewResult();
-    return;
-  }
-  if (!input.matches("input[type=checkbox][name=answer]")) return;
-  state.calculations = Array.from(
-    app.querySelectorAll("input[name=answer]:checked"),
-    (el) => Number(el.value),
-  );
-  state.saved = false;
-  state.enabled.calculations = true;
-  persist();
-  document.getElementById("summary").innerHTML = summary();
-});
-app.addEventListener("click", (e) => {
-  const radio = e.target.closest('input[type=radio][name="answer"]');
-  if (radio) {
-    applyChoice(state.screen, Number(radio.value));
-    advance();
-    return;
-  }
-  const edit = e.target.closest("[data-edit]");
-  if (edit) {
-    openEditor(edit);
-    return;
-  }
-  const el = e.target.closest("[data-action]"),
-    action = el?.dataset.action;
-  if (action === "menu") return togglePopup("record-menu", el);
-  if (action === "help") return togglePopup("help-text", el);
-  closePopups();
-  switch (action) {
-    case "continue":
-      advance();
-      break;
-    case "back":
-      previous();
-      break;
-    case "skip":
-      if (state.screen === "design") state.design = null;
-      if (state.screen === "sensor") { state.sensor = null; state.frequency = null; }
-      if (state.screen === "frequency") state.frequency = null;
-      if (state.screen === "calculations") { state.calculations = []; state.enabled.calculations = false; }
-      state.saved = false;
-      advance();
-      break;
-    case "list":
-      go("list");
-      break;
-    case "resume":
-      go(state.resume === "list" ? "frequency" : state.resume);
-      break;
-    case "save":
-      if (missingRequired().length) break;
-      if (state.saved) go("list");
-      else {
-        state.saved = true;
-        persist();
-        render();
-        document.querySelector("[data-action=save]").focus();
-      }
-      break;
-    case "edit":
-      go("review");
-      break;
-    case "archive":
-      state.status = "archived";
-      go("list");
-      break;
-    case "delete":
-      document.getElementById("dialog").showModal();
-      break;
-    case "reset":
-      state = initial();
-      go("frequency");
-      break;
-  }
-});
-document.getElementById("dialog").addEventListener("close", (e) => {
-  if (e.target.returnValue === "delete") {
-    state.status = "deleted";
-    go("list");
-  }
-  e.target.returnValue = "";
-});
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") closePopups(true);
-});
+};
+document.querySelector("#dialog").onclose=e=>{if(e.target.returnValue==="delete"){state=fresh();state.status="deleted";navigate("list");}e.target.returnValue="";};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){const menu=app.querySelector("#record-menu");if(menu&&!menu.hidden){menu.hidden=true;const trigger=app.querySelector('[data-action=menu]');trigger.setAttribute("aria-expanded","false");trigger.focus();}}});
 render();

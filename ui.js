@@ -62,14 +62,14 @@ export function progress(label, count, total, complete = false) {
     <progress aria-label="${label}" value="${count}" max="${total}" class="${complete ? "complete" : ""}"></progress></div>`;
 }
 
-export function resultPanel(missing, total, optionalCount, saved = false) {
+export function resultPanel(missing, total, optionalCount, saved = false, optionalTotal = 3) {
   const links = missing.map(([key, label]) =>
     `<button class="missing-link" type="button" data-edit="${key}">${icon("warning")}<span>${label}</span>${icon("chevron")}</button>`
   ).join("");
   return `<aside class="panel sidebar result" aria-label="Итог по позиции"><h2>Итог по позиции</h2>
     ${progress("Обязательные характеристики", total - missing.length, total, !missing.length)}
     <div>${links || "Всё обязательное указано"}</div>
-    ${progress("Необязательные характеристики", optionalCount, 3)}
+    ${progress("Необязательные характеристики", optionalCount, optionalTotal)}
     <div class="save-group">${missing.length ? '<p id="save-hint">Для итогового сохранения необходимо заполнить все обязательные характеристики</p>' : ""}
     ${button("save", saved && !missing.length ? "К списку закупок" : "Сохранить описание", "primary", missing.length ? 'disabled aria-describedby="save-hint"' : "")}</div>
     ${saved && !missing.length ? '<p class="success" role="status">Описание сохранено в черновике закупки</p>' : ""}</aside>`;

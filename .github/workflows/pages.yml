@@ -21,7 +21,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: mkdir public-site && cp -R index.html app.js ui.js style.css fonts icons storybook public-site/
+      - run: mkdir public-site && cp -R index.html app.js catalog.js ui.js style.css fonts icons storybook public-site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
