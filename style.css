@@ -648,3 +648,48 @@ dialog p {
     padding: 0 4px;
   }
 }
+
+.optional {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 8px;
+}
+.optional summary, .optional-heading, .optional-switch {
+  min-height: 44px;
+  align-content: center;
+}
+.optional summary, .optional-switch {
+  cursor: pointer;
+}
+.optional summary {
+  font-size: 14px;
+  font-weight: 500;
+}
+.optional-heading, .optional-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.optional-heading { justify-content: space-between; }
+.optional-switch { color: var(--muted); }
+.optional-switch input {
+  appearance: none;
+  width: 32px;
+  height: 20px;
+  margin: 0;
+  border-radius: 12px;
+  padding: 2px;
+  background: var(--muted);
+  cursor: pointer;
+}
+.optional-switch input::after {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: white;
+  border-radius: 50%;
+}
+.optional-switch input:checked { background: var(--blue); }
+.optional-switch input:checked::after { transform: translateX(12px); }

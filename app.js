@@ -20,7 +20,6 @@ const screens = [
   "frequency",
   "calculations",
   "review",
-  "parameters",
   "list",
 ];
 const key = "ultrasound-procurement-v1";
@@ -47,6 +46,8 @@ try {
   const design = designs.find(
     (value) => value.replaceAll("\u00a0", " ") === savedDesign,
   );
+  if (local?.screen === "parameters") local.screen = "review";
+  if (local?.resume === "parameters") local.resume = "review";
   if (
     local &&
     screens.includes(local.screen) &&
@@ -210,21 +211,10 @@ function summary(editable = false) {
         "calculations",
       ),
     );
-  items.push(
-    row(
-      "Диагональ экрана",
-      state.diagonal ? "Не менее " + Number(state.diagonal) + " дюймов" : null,
-      "parameters",
-    ),
-  );
-  if (state.ports)
-    items.push(
-      row(
-        "Количество портов для датчиков",
-        "Не менее " + Number(state.ports) + " шт",
-        "parameters",
-      ),
-    );
+  if (!editable && state.diagonal)
+    items.push(row("Диагональ экрана", "Не менее " + state.diagonal + " дюйм.", ""));
+  if (!editable && state.ports)
+    items.push(row("Количество портов для датчиков", "Не менее " + state.ports + " шт", ""));
   return (
     '<div class="summary">' +
     items.join("") +
@@ -329,68 +319,20 @@ function allowed() {
         [1, 2, 3],
       ];
 }
-function field(name, label, values, example) {
-  const tipId = name + "-hint";
-  return `<div class="field">
-    <div class="field-label"><label for="${name}">${label}</label>
-      <button type="button" class="helpbtn field-help" aria-label="Подсказка: ${label}" aria-controls="${tipId}" aria-expanded="false">${icon("help")}</button>
-      <span class="tooltip" role="tooltip" id="${tipId}" hidden>Допустимые значения: ${values.join(", ")}</span>
-    </div>
-    <input id="${name}" name="${name}" type="text" inputmode="numeric" autocomplete="off" placeholder="Например, ${example}" value="${state[name] ? Number(state[name]) : ""}" aria-describedby="${tipId} ${name}-error">
-    <span class="error" id="${name}-error"></span>
-  </div>`;
-}
-function fieldHelp(trigger, open) {
-  document.getElementById(trigger.getAttribute("aria-controls")).hidden = !open;
-  trigger.setAttribute("aria-expanded", String(open));
-}
-for (const event of ["pointerover", "focusin", "click"]) {
-  app.addEventListener(event, (e) => {
-    const trigger = e.target.closest(".field-help");
-    if (trigger) fieldHelp(trigger, true);
-  });
-}
-for (const event of ["pointerout", "focusout"]) {
-  app.addEventListener(event, (e) => {
-    const label = e.target.closest(".field-label");
-    if (label && !label.contains(e.relatedTarget) &&
-        !(event === "pointerout" && label.contains(document.activeElement))) {
-      fieldHelp(label.querySelector(".field-help"), false);
-    }
-  });
-}
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") {
-    app.querySelectorAll(".field-help").forEach((trigger) => fieldHelp(trigger, false));
-  }
-});
-document.addEventListener("pointerdown", (e) => {
-  for (const trigger of app.querySelectorAll(".field-help")) {
-    if (!trigger.parentElement.contains(e.target)) fieldHelp(trigger, false);
-  }
-});
-function form() {
-  const [diags, ports] = allowed();
-  return (
-    '<form class="panel question" id="parameters" novalidate><div class="content">' +
-    heading("Какие параметры добавить?", "Заполните одно или оба поля") +
-    '<div class="fields">' +
-    field("diagonal", "Минимальная диагональ экрана, дюймы", diags, 15) +
-    field(
-      "ports",
-      "Минимальное количество портов для датчиков, шт",
-      ports,
-      2,
-    ) +
-    '</div><p id="form-error" class="error" aria-live="polite"></p></div>' +
-    footer(
-      back() +
-        '<button type="submit" class="primary">Добавить в описание ' +
-        icon("next") +
-        "</button>",
-    ) +
-    "</form>"
-  );
+function optionalCharacteristics() {
+  const keys = ["diagonal", "ports"];
+  const labels = ["Диагональ экрана", "Количество портов для датчиков"];
+  const rows = allowed().map((values, i) => {
+    const key = keys[i], label = labels[i], enabled = state[key] != null;
+    const options = values.map(value => {
+      const unit = key === "ports" ? "шт" : value === 21 ? "дюйм" : "дюймов";
+      return `<label class="option"><input type="radio" name="${key}" value="${value}" ${state[key] === value ? "checked" : ""}><span>Не менее ${value} ${unit}</span></label>`;
+    }).join("");
+    return `<div class="optional-item"><div class="optional-heading"><span id="label-${key}">${label}</span>
+      <label class="optional-switch"><input type="checkbox" role="switch" data-toggle="${key}" aria-label="Указать: ${label}" aria-controls="choices-${key}" ${enabled ? "checked" : ""}>Указать</label></div>
+      <div class="optional-choices" id="choices-${key}" role="radiogroup" aria-labelledby="label-${key}" ${enabled ? "" : "hidden"}>${options}</div></div>`;
+  }).join("");
+  return '<details class="optional"><summary>Необязательные характеристики из КТРУ (2)</summary>' + rows + '</details>';
 }
 function missingRequired() {
   return [
@@ -400,19 +342,16 @@ function missingRequired() {
 }
 function review() {
   const missing = missingRequired();
-  const optionalCount = Number(state.sensor === "Да" && !state.frequency) +
-    Number(!state.calculations.length) + Number(!state.diagonal);
   const links = missing.map(([key, label]) =>
     `<button class="missing-link" type="button" data-edit="${key}">Не заполнено: ${label}</button>`
   ).join("");
   return (
     '<section class="panel question"><div class="content">' +
     heading("Проверьте описание позиции", "Выберите характеристику, чтобы изменить ответ") +
-    summary(true) + button("parameters", "Добавить параметры", "add") +
+    summary(true) + optionalCharacteristics() +
     "</div>" + footer(back()) + "</section>" +
     '<aside class="panel sidebar result"><h2>Итог проверки</h2>' +
     `<p>Обязательные: ${2 - missing.length} из 2</p>` +
-    `<p>Необязательные: ${optionalCount ? optionalCount + " не указано" : "все указаны"}</p>` +
     links + '<p class="sub">Значения из карточки КТРУ</p>' +
     button("save", state.saved && !missing.length ? "К списку закупок" : "Сохранить описание",
       "primary", missing.length ? "disabled" : "") +
@@ -450,7 +389,7 @@ function render() {
         '">' +
         (step === "review"
           ? review()
-          : (step === "parameters" ? form() : question()) + sidebar()) +
+          : question() + sidebar()) +
         "</div>";
 }
 function advance() {
@@ -459,7 +398,7 @@ function advance() {
   go(route[route.indexOf(state.screen) + 1] || "review");
 }
 function previous() {
-  if (state.editing || state.screen === "parameters") return go("review");
+  if (state.editing) return go("review");
   const route = [...questionRoute(), "review"];
   go(route[route.indexOf(state.screen) - 1] || "list");
 }
@@ -499,7 +438,28 @@ function choose(index) {
   advance();
 }
 app.addEventListener("change", (e) => {
-  if (!e.target.matches("input[type=checkbox][name=answer]")) return;
+  const input = e.target;
+  if (input.closest(".optional")) {
+    const key = input.dataset.toggle || input.name;
+    if (!["diagonal", "ports"].includes(key)) return;
+    if (input.dataset.toggle) {
+      const choices = document.getElementById("choices-" + key);
+      choices.hidden = !input.checked;
+      if (!input.checked) {
+        for (const radio of choices.querySelectorAll("input")) radio.checked = false;
+        state[key] = null;
+      }
+    } else {
+      state[key] = Number(input.value);
+    }
+    state.saved = false;
+    persist();
+    const save = app.querySelector("[data-action=save]");
+    save.textContent = "Сохранить описание";
+    app.querySelector(".result .success")?.remove();
+    return;
+  }
+  if (!input.matches("input[type=checkbox][name=answer]")) return;
   state.calculations = Array.from(
     app.querySelectorAll("input[name=answer]:checked"),
     (el) => Number(el.value),
@@ -509,7 +469,7 @@ app.addEventListener("change", (e) => {
   document.getElementById("summary").innerHTML = summary();
 });
 app.addEventListener("click", (e) => {
-  const radio = e.target.closest("input[type=radio]");
+  const radio = e.target.closest('input[type=radio][name="answer"]');
   if (radio) {
     choose(Number(radio.value));
     return;
@@ -543,9 +503,6 @@ app.addEventListener("click", (e) => {
     case "resume":
       go(state.resume === "list" ? "frequency" : state.resume);
       break;
-    case "parameters":
-      go("parameters", true);
-      break;
     case "save":
       if (missingRequired().length) break;
       if (state.saved) go("list");
@@ -571,37 +528,6 @@ app.addEventListener("click", (e) => {
       go("frequency");
       break;
   }
-});
-app.addEventListener("submit", (e) => {
-  if (e.target.id !== "parameters") return;
-  e.preventDefault();
-  const names = ["diagonal", "ports"],
-    choices = allowed(),
-    result = {};
-  let firstInvalid = null;
-  names.forEach((name, i) => {
-    const el = document.getElementById(name),
-      raw = el.value.trim();
-    const valid = raw === "" || choices[i].map(String).includes(raw);
-    el.setAttribute("aria-invalid", String(!valid));
-    document.getElementById(name + "-error").textContent = valid
-      ? ""
-      : "Введите одно из значений: " + choices[i].join(", ");
-    if (!valid && !firstInvalid) firstInvalid = el;
-    result[name] = raw === "" ? null : Number(raw);
-  });
-  const bothEmpty = names.every(
-    (n) => document.getElementById(n).value.trim() === "",
-  );
-  document.getElementById("form-error").textContent = bothEmpty
-    ? "Чтобы добавить параметры, заполните хотя бы одно поле"
-    : "";
-  if (firstInvalid || bothEmpty) {
-    (firstInvalid || document.getElementById("diagonal")).focus();
-    return;
-  }
-  Object.assign(state, result, { saved: false });
-  go("review");
 });
 document.getElementById("dialog").addEventListener("close", (e) => {
   if (e.target.returnValue === "delete") {
