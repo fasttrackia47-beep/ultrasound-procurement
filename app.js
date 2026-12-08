@@ -1,17 +1,17 @@
 "use strict";
 
 const title =
-  "Система ультразвуковой визуализации универсальная, с питанием от сети";
+  "Система ультразвуковой визуализации универсальная, с питанием от сети";
 const code = "26.60.12.132-00000036";
 const designs = [
-  "Стационарный, без отделения колесной базы",
-  "Лаптоп, с отделением колесной базы",
-  "Планшет, с отделением колесной базы",
+  "Стационарный, без отделения колесной базы",
+  "Лаптоп, с отделением колесной базы",
+  "Планшет, с отделением колесной базы",
 ];
 const calculations = [
-  "Во время исследований",
-  "Из памяти кинопетли",
-  "Из сохраненных файлов",
+  "Во время исследований",
+  "Из памяти кинопетли",
+  "Из сохраненных файлов",
 ];
 const frequencies = [2, 4, 6, 8, 10, 12];
 const screens = [
@@ -42,15 +42,20 @@ let state = initial(),
   storageOK = true;
 try {
   const local = JSON.parse(localStorage.getItem(key));
+  // Older drafts store the same catalog label with ordinary spaces.
+  const savedDesign = String(local?.design ?? "").replaceAll("\u00a0", " ");
+  const design = designs.find(
+    (value) => value.replaceAll("\u00a0", " ") === savedDesign,
+  );
   if (
     local &&
     screens.includes(local.screen) &&
     ["draft", "archived", "deleted"].includes(local.status) &&
-    designs.includes(local.design) &&
+    design &&
     ["Да", "Нет"].includes(local.sensor) &&
     Array.isArray(local.calculations)
   ) {
-    state = { ...state, ...local };
+    state = { ...state, ...local, design };
     state.frequency =
       frequencies.includes(state.frequency) && state.sensor === "Да"
         ? state.frequency
@@ -133,11 +138,11 @@ const next = (label) =>
 const footer = (controls) => '<div class="actions">' + controls + "</div>";
 function header() {
   return (
-    button("list", icon("back") + " К списку закупок", "backlink") +
+    button("list", icon("back") + " К списку закупок", "backlink") +
     '<header class="header"><div><h1>' +
     title +
     '</h1><div class="tags"><span class="tag saved"><span class="dot"></span>' +
-    (storageOK ? "Черновик сохранён" : "Черновик в этой вкладке") +
+    (storageOK ? "Черновик сохранён" : "Черновик в этой вкладке") +
     '</span><span class="tag">КТРУ: ' +
     code +
     "</span></div></div>" +
@@ -145,11 +150,11 @@ function header() {
       "menu",
       icon("more"),
       "iconbtn more",
-      'aria-label="Действия с закупкой" aria-expanded="false" aria-controls="record-menu"',
+      'aria-label="Действия с закупкой" aria-expanded="false" aria-controls="record-menu"',
     ) +
     '<div class="menu" id="record-menu" hidden>' +
     button("edit", "Редактировать") +
-    button("archive", "Отправить в архив") +
+    button("archive", "Отправить в архив") +
     button("delete", "Удалить", "delete") +
     "</div></header>"
   );
@@ -215,15 +220,15 @@ function summary(editable = false) {
   if (state.ports)
     items.push(
       row(
-        "Количество портов для датчиков",
-        "Не менее " + Number(state.ports) + " шт.",
+        "Количество портов для датчиков",
+        "Не менее " + Number(state.ports) + " шт",
         "parameters",
       ),
     );
   return (
     '<div class="summary">' +
     items.join("") +
-    '</div><div class="legend">* Обязательно для заполнения</div>'
+    '</div><div class="legend">* Обязательно для заполнения</div>'
   );
 }
 function sidebar() {
@@ -233,9 +238,9 @@ function sidebar() {
       "help",
       icon("help"),
       "helpbtn",
-      'aria-label="Как формируется описание" aria-expanded="false" aria-controls="help-text"',
+      'aria-label="Как формируется описание" aria-expanded="false" aria-controls="help-text"',
     ) +
-    '<span class="tooltip" id="help-text" hidden>Описание заполняется по мере ответов.</span></div><div id="summary">' +
+    '<span class="tooltip" id="help-text" hidden>Описание заполняется по мере ответов</span></div><div id="summary">' +
     summary() +
     "</div></aside>"
   );
@@ -253,7 +258,7 @@ const questions = {
   ],
   frequency: [
     "Какую минимальную частоту сканирования указать?",
-    "Для линейного датчика №1",
+    "Для линейного датчика №1",
     frequencies.map((x) => "Не более " + x + " МГц"),
   ],
   calculations: [
@@ -341,7 +346,7 @@ function field(name, label, values, example) {
     name +
     '-hint" class="hint">Допустимые значения: ' +
     values.join(", ") +
-    '.</small><span class="error" id="' +
+    '</small><span class="error" id="' +
     name +
     '-error"></span></div>'
   );
@@ -350,19 +355,19 @@ function form() {
   const [diags, ports] = allowed();
   return (
     '<form class="panel question" id="parameters" novalidate><div class="content">' +
-    heading("Какие параметры добавить?", "Заполните одно или оба поля.") +
+    heading("Какие параметры добавить?", "Заполните одно или оба поля") +
     '<div class="fields">' +
     field("diagonal", "Минимальная диагональ экрана, дюймы", diags, 15) +
     field(
       "ports",
-      "Минимальное количество портов для датчиков, шт.",
+      "Минимальное количество портов для датчиков, шт",
       ports,
       2,
     ) +
     '</div><p id="form-error" class="error" aria-live="polite"></p></div>' +
     footer(
       back() +
-        '<button type="submit" class="primary">Добавить в описание ' +
+        '<button type="submit" class="primary">Добавить в описание ' +
         icon("next") +
         "</button>",
     ) +
@@ -374,19 +379,19 @@ function review() {
     '<section class="panel question"><div class="content">' +
     heading(
       "Проверьте описание позиции",
-      "Выберите характеристику, чтобы изменить ответ.",
+      "Выберите характеристику, чтобы изменить ответ",
     ) +
     summary(true) +
     button("parameters", "Добавить параметры", "add") +
     (state.saved
-      ? '<p class="success" role="status">Описание сохранено в черновике закупки.</p>'
+      ? '<p class="success" role="status">Описание сохранено в черновике закупки</p>'
       : "") +
     "</div>" +
     footer(
       back() +
         button(
           "save",
-          (state.saved ? "К списку закупок" : "Сохранить описание") +
+          (state.saved ? "К списку закупок" : "Сохранить описание") +
             " " +
             icon("next"),
           "primary",
@@ -404,7 +409,7 @@ function list() {
         button("resume", "Продолжить заполнение " + icon("next")) +
         "</article>"
       : '<div class="record"><div><p>Закупка «Аппарат УЗИ» ' +
-        (state.status === "archived" ? "в архиве." : "удалена.") +
+        (state.status === "archived" ? "в архиве" : "удалена") +
         "</p>" +
         button("reset", "Начать пример заново") +
         "</div></div>";
@@ -572,7 +577,7 @@ app.addEventListener("submit", (e) => {
     el.setAttribute("aria-invalid", String(!valid));
     document.getElementById(name + "-error").textContent = valid
       ? ""
-      : "Введите одно из значений: " + choices[i].join(", ") + ".";
+      : "Введите одно из значений: " + choices[i].join(", ");
     if (!valid && !firstInvalid) firstInvalid = el;
     result[name] = raw === "" ? null : Number(raw);
   });
@@ -580,7 +585,7 @@ app.addEventListener("submit", (e) => {
     (n) => document.getElementById(n).value.trim() === "",
   );
   document.getElementById("form-error").textContent = bothEmpty
-    ? "Чтобы добавить параметры, заполните хотя бы одно поле."
+    ? "Чтобы добавить параметры, заполните хотя бы одно поле"
     : "";
   if (firstInvalid || bothEmpty) {
     (firstInvalid || document.getElementById("diagonal")).focus();
