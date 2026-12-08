@@ -437,6 +437,20 @@ main {
   gap: 6px;
   max-width: 390px;
 }
+.field-label {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 4px;
+}
+.field-label .tooltip {
+  top: auto;
+  bottom: 100%;
+  max-width: 100%;
+}
+.field .error:empty {
+  display: none;
+}
 .field label {
   font-size: 14px;
   font-weight: 500;

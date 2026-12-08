@@ -325,32 +325,45 @@ function allowed() {
       ];
 }
 function field(name, label, values, example) {
-  return (
-    '<div class="field"><label for="' +
-    name +
-    '">' +
-    label +
-    '</label><input id="' +
-    name +
-    '" name="' +
-    name +
-    '" type="text" inputmode="numeric" autocomplete="off" placeholder="Например, ' +
-    example +
-    '" value="' +
-    (state[name] ? Number(state[name]) : "") +
-    '" aria-describedby="' +
-    name +
-    "-hint " +
-    name +
-    '-error"><small id="' +
-    name +
-    '-hint" class="hint">Допустимые значения: ' +
-    values.join(", ") +
-    '</small><span class="error" id="' +
-    name +
-    '-error"></span></div>'
-  );
+  const tipId = name + "-hint";
+  return `<div class="field">
+    <div class="field-label"><label for="${name}">${label}</label>
+      <button type="button" class="helpbtn field-help" aria-label="Подсказка: ${label}" aria-controls="${tipId}" aria-expanded="false">${icon("help")}</button>
+      <span class="tooltip" role="tooltip" id="${tipId}" hidden>Допустимые значения: ${values.join(", ")}</span>
+    </div>
+    <input id="${name}" name="${name}" type="text" inputmode="numeric" autocomplete="off" placeholder="Например, ${example}" value="${state[name] ? Number(state[name]) : ""}" aria-describedby="${tipId} ${name}-error">
+    <span class="error" id="${name}-error"></span>
+  </div>`;
 }
+function fieldHelp(trigger, open) {
+  document.getElementById(trigger.getAttribute("aria-controls")).hidden = !open;
+  trigger.setAttribute("aria-expanded", String(open));
+}
+for (const event of ["pointerover", "focusin", "click"]) {
+  app.addEventListener(event, (e) => {
+    const trigger = e.target.closest(".field-help");
+    if (trigger) fieldHelp(trigger, true);
+  });
+}
+for (const event of ["pointerout", "focusout"]) {
+  app.addEventListener(event, (e) => {
+    const label = e.target.closest(".field-label");
+    if (label && !label.contains(e.relatedTarget) &&
+        !(event === "pointerout" && label.contains(document.activeElement))) {
+      fieldHelp(label.querySelector(".field-help"), false);
+    }
+  });
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    app.querySelectorAll(".field-help").forEach((trigger) => fieldHelp(trigger, false));
+  }
+});
+document.addEventListener("pointerdown", (e) => {
+  for (const trigger of app.querySelectorAll(".field-help")) {
+    if (!trigger.parentElement.contains(e.target)) fieldHelp(trigger, false);
+  }
+});
 function form() {
   const [diags, ports] = allowed();
   return (
