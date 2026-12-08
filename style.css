@@ -241,7 +241,6 @@ main {
 .review .summary .label,
 .review .summary .value { font-size: 14px; line-height: 20px; }
 .review .summary .value { margin: 0; color: var(--ink); }
-.review .summary .status { margin-top: 20px; width: 20px; height: 20px; }
 .result {
   display: flex;
   flex-direction: column;
