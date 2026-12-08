@@ -25,6 +25,8 @@ jobs:
         run: |
           mkdir public-site
           cp -R app.js catalog.js ui.js style.css fonts icons storybook public-site/
+          # Older open tabs still request the confirmed status icon by its original name.
+          cp public-site/icons/answer-confirmed.svg public-site/icons/filled-square.svg
           cp index.html public-site/form.html
           sed 's|"./index.html"|"./form.html"|' sidebar-preview.html > public-site/index.html
       - uses: actions/configure-pages@v5
