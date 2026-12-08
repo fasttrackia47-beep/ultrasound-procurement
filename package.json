@@ -1,0 +1,21 @@
+{
+  "name": "ultrasound-procurement",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "storybook": "storybook dev -p 6006",
+    "build": "storybook build -o storybook --disable-telemetry"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fasttrackia47-beep/ultrasound-procurement.git"
+  },
+  "type": "module",
+  "homepage": "https://github.com/fasttrackia47-beep/ultrasound-procurement#readme",
+  "devDependencies": {
+    "@storybook/html-vite": "^10.6.2",
+    "storybook": "^10.6.2",
+    "vite": "^7.3.8"
+  },
+  "private": true
+}

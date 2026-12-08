@@ -1,3 +1,4 @@
+import { icon, button, stepTag, resultPanel } from "./ui.js";
 "use strict";
 
 const title =
@@ -24,7 +25,7 @@ const screens = [
 ];
 const key = "ultrasound-procurement-v1";
 const initial = () => ({
-  design: designs[1],
+  design: null,
   sensor: "Да",
   sensor2: "Нет",
   sensor3: "Нет",
@@ -81,34 +82,6 @@ try {
   storageOK = false;
 }
 
-const paths = {
-  close: "m6 6 12 12M18 6 6 18",
-  back: "M19 12H5m7-7-7 7 7 7",
-  next: "M5 12h14m-7-7 7 7-7 7",
-  chevron: "m9 5 7 7-7 7",
-  left: "m15 5-7 7 7 7",
-  check: "m4 12 5 5L20 6",
-  warning: "M12 5v8m0 5h.01",
-  minus: "M6 12h12",
-  plus: "M12 4v16M4 12h16",
-  more: "M5 12h.1m6.9 0h.1m6.9 0h.1",
-  help: "M15 9a3 3 0 0 0-5.8-1c-.2.5-.2 1-.2 1m6 0c0 2-3 2-3 4m0 3h.01",
-  sidebar: "M3 4h18v16H3zM9 4v16",
-  share: "M8 9H5v12h14V9h-3M12 15V2m-4 4 4-4 4 4",
-  tabs: "M8 8h13v13H8zM4 16H2V2h14v2",
-};
-function icon(name) {
-  const circle = name === "help" ? '<circle cx="12" cy="12" r="10"/>' : "";
-  return (
-    '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' +
-    (name === "more" ? 4 : 1.8) +
-    '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    circle +
-    '<path d="' +
-    paths[name] +
-    '"/></svg>'
-  );
-}
 document.querySelector("#browser-left").innerHTML =
   icon("sidebar") + icon("left") + icon("chevron");
 document.querySelector("#browser-right").innerHTML =
@@ -132,19 +105,6 @@ function go(screen, editing = false) {
   document.querySelector("#view-heading")?.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
-function button(action, label, cls = "", aria = "") {
-  return (
-    '<button type="button" class="' +
-    cls +
-    '" data-action="' +
-    action +
-    '" ' +
-    aria +
-    ">" +
-    label +
-    "</button>"
-  );
-}
 const back = () =>
   button("back", icon("back"), "iconbtn", 'aria-label="Назад"');
 const next = (label) =>
@@ -157,7 +117,7 @@ function header() {
     title +
     '</h1><div class="tags"><span class="tag saved"><span class="dot"></span>' +
     (storageOK ? "Черновик сохранён" : "Черновик в этой вкладке") +
-    "</span>" + (state.screen === "review" ? "" : '<span class="tag">КТРУ: ' + code + "</span>") + "</div></div>" +
+    "</span>" + (state.screen === "review" ? "" : '<span class="tag ktru">КТРУ: ' + code + "</span>") + "</div></div>" +
     button(
       "menu",
       icon("more"),
@@ -185,7 +145,7 @@ function summaryRow(label, value, target, required = false, editable = false) {
     '><span class="status ' +
     (filled ? "" : "empty") +
     '">' +
-    icon(filled ? "check" : required ? "warning" : "minus") +
+    icon(filled ? "filled" : required ? "warning" : "empty") +
     '</span><span class="rowtext"><span class="label">' +
     label +
     (required ? " *" : "") +
@@ -293,15 +253,15 @@ function question() {
     [name, hint] = questions[step],
     multi = step === "calculations";
   const route = questionRoute();
-  const progress = `Вопрос ${route.indexOf(step) + 1} из ${route.length}`;
+  const progress = stepTag(route.indexOf(step) + 1, route.length);
   const opts = answerOptions(step);
   const skip =
-    multi || step === "frequency"
+    route.includes(step)
       ? button("skip", "Пропустить", "textbtn")
       : "";
   return (
     '<section class="panel question"><div class="content">' +
-    heading(name, progress + " · " + hint) +
+    '<div class="question-title">' + heading(name) + progress + '</div>' + (hint && !multi ? '<p class="sub">' + hint + '</p>' : '') +
     '<div class="options" role="' +
     (multi ? "group" : "radiogroup") +
     '" aria-labelledby="view-heading">' +
@@ -367,24 +327,11 @@ function missingRequired() {
   return requiredFields.filter(([key]) => !state[key]);
 }
 function reviewResult() {
-  const missing = missingRequired();
-  const total = requiredFields.length, filled = total - missing.length;
-  const optionalCount = [state.calculations.length > 0, state.diagonal != null, state.ports != null].filter(Boolean).length;
-  const links = missing.map(([key, label]) =>
-    `<button class="missing-link" type="button" data-edit="${key}">${label}${icon("chevron")}</button>`
-  ).join("");
-  return `<aside class="panel sidebar result" aria-label="Итог проверки">
-    <div class="check-progress"><p>Обязательные характеристики</p><strong>${filled} из ${total}</strong>
-    <progress aria-label="Обязательные характеристики" value="${filled}" max="${total}" class="${missing.length ? "" : "complete"}"></progress></div>
-    <div>${links || "Всё обязательное указано"}</div><p class="sub">Необязательные: указано ${optionalCount} из 3</p>
-    <div class="save-group">${missing.length ? '<p class="sub" id="save-hint">Заполните обязательные характеристики</p>' : ""}
-    ${button("save", state.saved && !missing.length ? "К списку закупок" : "Сохранить описание", "primary", missing.length ? 'disabled aria-describedby="save-hint"' : "")}</div>
-    ${state.saved && !missing.length ? '<p class="success" role="status">Описание сохранено в черновике закупки</p>' : ""}
-    <div class="catalog-meta">КТРУ ${code}<br>Значения из справочника</div></aside>`;
+  const count = [state.calculations.length > 0, state.diagonal != null, state.ports != null].filter(Boolean).length;
+  return resultPanel(missingRequired(), requiredFields.length, count, state.saved);
 }
 function review() {
-  return '<div class="review-heading">' + heading("Проверьте описание позиции") + '</div>' +
-    '<div class="review-column"><section class="panel content"><h2>Обязательные характеристики</h2>' +
+  return '<div class="review-column"><section class="panel content"><h2>Обязательные характеристики</h2>' +
     summary(true) + "</section>" + optionalCharacteristics() + back() + "</div>" + reviewResult();
 }
 const editDialog = document.querySelector("#edit-dialog");
@@ -594,6 +541,8 @@ app.addEventListener("click", (e) => {
       previous();
       break;
     case "skip":
+      if (state.screen === "design") state.design = null;
+      if (state.screen === "sensor") { state.sensor = null; state.frequency = null; }
       if (state.screen === "frequency") state.frequency = null;
       if (state.screen === "calculations") { state.calculations = []; state.enabled.calculations = false; }
       state.saved = false;

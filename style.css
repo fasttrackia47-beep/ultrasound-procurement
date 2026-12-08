@@ -724,3 +724,21 @@ html:has(#edit-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 #edit-options .option { width: 100%; }
 #edit-form .primary { justify-self: start; min-height: 44px; }
 #edit-form .primary:disabled { background: var(--soft); color: var(--muted); }
+
+:root { --accent-subtle: #c4cefd; --switch-off: #a0adc0; --danger: #bd291e; }
+.tag.ktru { color: var(--blue); background: var(--accent-subtle); }
+.question-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.step-tag { flex: none; padding: 4px 8px; font-size: 14px; font-weight: 700; line-height: 20px; }
+.question-title h2 { font-size: 20px; line-height: 28px; }
+.primary img.icon { filter: brightness(0) invert(1); }
+.status, .status.empty { background: transparent; }
+.status img.icon { width: 16px; height: 16px; }
+.optional-switch input { background: var(--switch-off); }
+.result .check-progress p { color: var(--ink); }
+.check-progress strong { font-size: 20px; line-height: 28px; color: var(--blue); }
+.check-progress progress, .check-progress progress::-webkit-progress-bar { background: var(--accent-subtle); }
+.result .missing-link { display: grid; grid-template-columns: 16px 1fr 16px; gap: 8px; color: var(--ink); min-height: 32px; }
+.save-group { gap: var(--pad); }
+#save-hint { color: var(--muted); line-height: 20px; text-align: center; }
+#dialog { width: min(420px, calc(100% - 32px)); }
+.dialog-actions { justify-content: flex-end; gap: 12px; margin-top: var(--pad); }
