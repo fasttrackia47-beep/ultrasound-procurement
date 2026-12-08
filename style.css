@@ -332,6 +332,7 @@ main {
   justify-content: center;
 }
 .textbtn {
+  margin-inline-start: auto;
   background: transparent;
   color: var(--muted);
   padding: 0 10px;
