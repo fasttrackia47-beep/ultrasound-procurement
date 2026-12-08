@@ -238,6 +238,9 @@ function fillTestToNinety() {
   revealInline(field,false);
   field?.querySelector("input")?.focus({preventScroll:true});
 }
+function missingHeading(count) {
+  return count ? `Есть пропуски в обязательных характеристиках: ${count}` : "Все обязательные характеристики заполнены";
+}
 function inlineScreen() {
   const available = catalog.filter(q => eligible(q,testAnswers));
   const optional = available.filter(q => !q.required);
@@ -245,17 +248,17 @@ function inlineScreen() {
   const next = ordered.find(q => !handled(q));
   const visible = next ? ordered.slice(0, ordered.indexOf(next)+1) : ordered;
   let body;
-  const footer = button("inline-review","Проверить внесённые данные","primary button-large");
+  const missing = required.filter(q => !testAnswers(q.id).length);
+  const footer = button("inline-review",testReview ? "Проверить ещё раз" : "Проверить описание","primary button-large",testReview && missing.length ? "disabled" : "");
   if (testReview) {
-    const missing = required.filter(q => !testAnswers(q.id).length);
-    body = missing.length ? `<section class="panel content inline-characteristics review-missing"><header><h3>Есть пропуски в обязательных характеристиках</h3><p class="sub">Ответьте на вопросы ниже и повторите проверку. Если ответов пока нет, можно вернуться к списку закупок и продолжить позже.</p></header><div class="inline-fields">${missing.map(q => inlineField(q,true)).join("")}</div></section>` : "";
+    body = missing.length ? `<section class="panel content inline-characteristics review-missing"><header>${icon("warning")}<h3 aria-live="polite">${missingHeading(missing.length)}</h3><p class="sub">Ответьте на вопросы ниже и повторите проверку. Если ответов пока нет, можно вернуться к списку закупок и продолжить позже.</p></header><div class="inline-fields">${missing.map(q => inlineField(q,true)).join("")}</div></section>` : "";
     body += reviewGroup("required","Заполненные обязательные характеристики",required.filter(q => testAnswers(q.id).length))
       + reviewGroup("optional","Выбранные опциональные характеристики",optional.filter(q => testAnswers(q.id).length));
   } else {
     body = fieldCard("Обязательные характеристики",visible.filter(q => q.required),next,sectionProgress(required,"Обязательные характеристики"))
       + fieldCard("Опциональные характеристики",visible.filter(q => !q.required),next,sectionProgress(optional,"Опциональные характеристики"));
   }
-  return `<div class="inline-screen${compactTestHeader ? " compact-header" : ""}${testReview ? " inline-review" : ""}"><div class="inline-toolbar">${button("list",icon("back")+" К списку закупок","backlink")}${testReview ? "" : button("inline-fill","Заполнить 90% обязательных","textbtn")} </div><section class="panel content"><h2 id="view-heading" tabindex="-1">${title}</h2><p class="sub">КТРУ ${code}</p></section><div class="inline-scroll">${body}${!testReview && required.every(handled) ? footer : ""}</div>${testReview ? footer : ""}</div>`;
+  return `<div class="inline-screen${compactTestHeader ? " compact-header" : ""}${testReview ? " inline-review" : ""}"><div class="inline-toolbar">${button("list",icon("back")+" К списку закупок","backlink")}${testReview ? "" : button("inline-fill","Заполнить 90% обязательных","textbtn")} </div><section class="panel content"><h2 id="view-heading" tabindex="-1">${title}</h2><p class="sub"><span class="tag step-tag">КТРУ ${code}</span></p></section><div class="inline-scroll">${body}${!testReview && required.every(handled) ? footer : ""}</div>${testReview ? footer : ""}</div>`;
 }
 function leaveTest() {
   setTestOpen(false);
@@ -288,6 +291,17 @@ function scheduleInline(field, skip = false) {
   }
   saveInlineAnswer(field);
   if (testReview) {
+    const remaining = required.length - testCount();
+    const heading = app.querySelector(".review-missing h3");
+    if (heading) {
+      heading.textContent = missingHeading(remaining);
+      if (!remaining) {
+        const header = heading.closest("header");
+        header.querySelector(".icon").outerHTML = icon("filled");
+        header.querySelector(".sub").textContent = "Проверьте описание ещё раз.";
+      }
+    }
+    app.querySelector('[data-action="inline-review"]').disabled = remaining > 0;
     const value = field.querySelector(".value");
     value.textContent = testDraft.omitted[field.dataset.field] ? "Не требуется" : testAnswers(field.dataset.field).join(", ");
     return;

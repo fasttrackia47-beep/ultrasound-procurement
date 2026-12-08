@@ -43,6 +43,8 @@ body {grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);padding:6p
 .sidebar {display:none;position:absolute;top:54px;bottom:8px;left:6px;width:236px;z-index:2;box-shadow:0 6px 24px #18202b26}
 .sidebar.open {display:flex}
 }
+body.form-view {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.form-view .sidebar,.form-view .menu-toggle {display:none}
 </style>
 </head>
 <body>
@@ -62,6 +64,18 @@ body {grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);padding:6p
 <script>
 const preview=document.querySelector("iframe");
 const validRoute=hash=>/^#uz-test(?:\/[a-f0-9-]{36})?$/.test(hash);
+document.body.classList.toggle("form-view", validRoute(location.hash));
+preview.addEventListener("load", () => {
+  const app = preview.contentDocument.querySelector("#app");
+  if (!app) return;
+  const syncLayout = () => {
+    const formOpen = !app.querySelector(".purchase-list");
+    document.body.classList.toggle("form-view", formOpen);
+    if (formOpen) menuOpen(false);
+  };
+  new MutationObserver(syncLayout).observe(app, {childList:true});
+  syncLayout();
+});
 preview.src="./index.html"+(validRoute(location.hash)?location.hash:"");
 window.addEventListener("message",event=>{
   if(event.source!==preview.contentWindow||event.origin!==location.origin||event.data?.type!=="test-route")return;
