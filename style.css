@@ -232,9 +232,19 @@ main {
   gap: 16px;
   margin-top: 16px;
 }
-.review .summary .row + .row {
-  border-top: 1px solid var(--line);
+.review .summary { gap: 0; }
+.review .summary .row {
+  min-height: 56px;
+  padding: 12px 0;
 }
+.review .summary .row + .row { border-top: 1px solid var(--line); }
+.review .summary .label,
+.review .summary .value { font-size: 14px; line-height: 20px; }
+.review .summary .value { margin: 0; color: var(--ink); }
+.review .summary .status { margin-top: 20px; width: 20px; height: 20px; }
+.review .summary .required-missing .value,
+.review .summary .required-missing .status { color: #85591e; }
+.review .summary .required-missing .status { background: #fff3da; }
 .result {
   display: flex;
   flex-direction: column;

@@ -77,6 +77,7 @@ const paths = {
   chevron: "m9 5 7 7-7 7",
   left: "m15 5-7 7 7 7",
   check: "m4 12 5 5L20 6",
+  warning: "M12 5v8m0 5h.01",
   minus: "M6 12h12",
   plus: "M12 4v16M4 12h16",
   more: "M5 12h.1m6.9 0h.1m6.9 0h.1",
@@ -169,12 +170,13 @@ function summaryRow(label, value, target, required = false, editable = false) {
     tag +
     ' class="row ' +
     (editable ? "edit" : "") +
+    (required && !filled ? " required-missing" : "") +
     '" ' +
     (editable ? 'type="button" data-edit="' + target + '"' : "") +
     '><span class="status ' +
     (filled ? "" : "empty") +
     '">' +
-    icon(filled ? "check" : "minus") +
+    icon(filled ? "check" : required ? "warning" : "minus") +
     '</span><span class="rowtext"><span class="label">' +
     label +
     (required ? " *" : "") +
