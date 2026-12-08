@@ -99,10 +99,15 @@ function summaryRow(label, value, target, required = false, editable = false) {
 function fullLabel(q) {
   return q.parent ? q.label + " · " + byId.get(q.parent).label : q.label;
 }
+function isOptionalFlag(q) {
+  return !q.required && q.options.length === 1 && q.options[0] === "Да";
+}
 function options(q, selected, name) {
+  const flag = isOptionalFlag(q);
+  const flagLabel = q.label === "Режим сканирования 4D" ? "Требуется режим 4D" : "Включить в описание";
   return choices(q).map(v => {
     const index = q.options.indexOf(v);
-    return `<label class="option"><input type="${q.multiple ? "checkbox" : "radio"}" name="${name}" value="${index}" ${selected.includes(v) ? "checked" : ""}><span>${v}</span></label>`;
+    return `<label class="option"><input type="${q.multiple || flag ? "checkbox" : "radio"}" name="${name}" value="${index}" ${selected.includes(v) ? "checked" : ""}><span>${flag ? flagLabel : v}</span></label>`;
   }).join("");
 }
 function rows(fields, editable) {
@@ -117,7 +122,7 @@ function question() {
   const title = q.id === 1 ? "Какое конструктивное исполнение указать?" : q.required ? "Нужен ли " + q.label.toLowerCase() + "?" : q.label;
   const note = q.parent ? byId.get(q.parent).label : q.required ? "Обязательная характеристика" : "";
   return `<section class="panel question"><div class="content"><div class="question-title"><h2 id="view-heading" tabindex="-1">${title}</h2>${stepTag(index+1,steps.length)}</div><p class="sub">${note}</p>
-    <div class="options" aria-labelledby="view-heading" role="${q.multiple ? "group" : "radiogroup"}">${options(q, answers(q.id), "answer")}</div>
+    <div class="options" aria-labelledby="view-heading" role="${q.multiple || isOptionalFlag(q) ? "group" : "radiogroup"}">${options(q, answers(q.id), "answer")}</div>
     <p class="error" id="answer-hint" hidden role="alert">Выберите ответ или нажмите «Пропустить»</p></div>
     <div class="actions">${button("back",icon("back"),"iconbtn",'aria-label="Назад"')}${button("continue", (index === steps.length-1 ? "Проверить описание" : "Продолжить")+" "+icon("next"),"primary")}${button("skip","Пропустить","textbtn")}</div></section>
     <aside class="panel sidebar live-description"><h2>Описание позиции</h2><div class="summary">${description()}</div></aside>`;
@@ -230,7 +235,7 @@ app.onclick = e => {
   switch(action){
     case "skip": updateAnswer(byId.get(state.current),[]);state.skipped.push(state.current);advance();break;
     case "continue":
-      if (answers(state.current).length) {
+      if (answers(state.current).length || isOptionalFlag(byId.get(state.current))) {
         advance();
       } else {
         const hint = app.querySelector("#answer-hint");
