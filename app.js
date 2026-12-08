@@ -71,6 +71,7 @@ try {
 }
 
 const paths = {
+  search: "M21 21l-3.5-3.5M20 11.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0",
   close: "m6 6 12 12M18 6 6 18",
   back: "M19 12H5m7-7-7 7 7 7",
   next: "M5 12h14m-7-7 7 7-7 7",
@@ -336,12 +337,49 @@ function optionalCharacteristics() {
       const unit = key === "ports" ? "шт" : value === 21 ? "дюйм" : "дюймов";
       return `<label class="option"><input type="radio" name="${key}" value="${value}" ${state[key] === value ? "checked" : ""}><span>Не менее ${value} ${unit}</span></label>`;
     }).join("");
-    return `<div class="optional-item"><div class="optional-heading"><span id="label-${key}">${label}</span>
-      <label class="optional-switch"><input type="checkbox" role="switch" data-toggle="${key}" aria-label="Указать: ${label}" aria-controls="choices-${key}" ${enabled ? "checked" : ""}>Указать</label></div>
+    return `<div class="optional-item"><label class="optional-switch">
+      <input type="checkbox" role="switch" data-toggle="${key}" aria-controls="choices-${key}" ${enabled ? "checked" : ""}>
+      <span id="label-${key}">${label}</span></label>
       <div class="optional-choices" id="choices-${key}" role="radiogroup" aria-labelledby="label-${key}" ${enabled ? "" : "hidden"}>${options}</div></div>`;
   }).join("");
-  return '<details class="optional"><summary>Необязательные характеристики из КТРУ (2)</summary>' + rows + '</details>';
+  return `<section class="optional panel" aria-label="Добавить характеристики из КТРУ">
+    <div class="optional-title"><h2>Добавить характеристики из КТРУ</h2>
+      ${button("find-characteristic", icon("search"), "optional-icon", 'aria-label="Найти характеристику" aria-controls="optional-search"')}</div>
+    <div class="optional-search" id="optional-search" role="search" hidden>
+      ${icon("search")}<input type="search" aria-label="Найти характеристику" placeholder="Найти характеристику" autocomplete="off">
+      ${button("close-search", icon("close"), "optional-icon", 'aria-label="Закрыть поиск"')}</div>
+    <div class="optional-list">${rows}</div><p class="sub search-empty" role="status" hidden>Характеристики не найдены</p></section>`;
 }
+function filterCharacteristics(input) {
+  const card = input.closest(".optional");
+  const normalize = text => text.toLocaleLowerCase("ru").replace(/ё/g, "е").trim().replace(/\s+/g, " ");
+  const query = normalize(input.value);
+  const items = card.querySelectorAll(".optional-item");
+  for (const item of items) {
+    item.hidden = !normalize(item.querySelector(".optional-switch span").textContent).includes(query);
+  }
+  card.querySelector(".search-empty").hidden = Array.from(items).some(item => !item.hidden);
+}
+function setSearchOpen(open, focus = true) {
+  const card = app.querySelector(".optional");
+  const input = card.querySelector('input[type="search"]');
+  card.querySelector(".optional-title").hidden = open;
+  card.querySelector(".optional-search").hidden = !open;
+  if (!open) {
+    input.value = "";
+    filterCharacteristics(input);
+  }
+  if (focus) (open ? input : card.querySelector("[data-action=find-characteristic]")).focus({preventScroll:true});
+}
+app.addEventListener("input", event => {
+  if (event.target.matches(".optional-search input")) filterCharacteristics(event.target);
+});
+app.addEventListener("keydown", event => {
+  if (event.key === "Escape" && event.target.closest(".optional-search")) {
+    event.preventDefault();
+    setSearchOpen(false);
+  }
+});
 function missingRequired() {
   return [
     ["design", "Конструктивное исполнение"],
@@ -364,9 +402,9 @@ function reviewResult() {
   );
 }
 function review() {
-  return '<section class="panel question"><div class="content">' +
+  return '<div class="review-column"><section class="panel question"><div class="content">' +
     heading("Проверьте описание позиции", "Выберите характеристику, чтобы изменить ответ") +
-    summary(true) + optionalCharacteristics() + "</div>" + footer(back()) + "</section>" +
+    summary(true) + "</div></section>" + optionalCharacteristics() + back() + "</div>" +
     reviewResult();
 }
 const editDialog = document.querySelector("#edit-dialog");
@@ -414,10 +452,16 @@ editForm.addEventListener("submit", (event) => {
   app.querySelector(".result").outerHTML = reviewResult();
   if (step === "design") {
     const optional = app.querySelector(".optional");
-    const open = optional.open;
+    const searching = !optional.querySelector(".optional-search").hidden;
+    const query = optional.querySelector('input[type="search"]').value;
     const enabled = Array.from(optional.querySelectorAll("[data-toggle]:checked"), el => el.dataset.toggle);
     optional.outerHTML = optionalCharacteristics();
-    app.querySelector(".optional").open = open;
+    if (searching) {
+      setSearchOpen(true, false);
+      const input = app.querySelector(".optional-search input");
+      input.value = query;
+      filterCharacteristics(input);
+    }
     for (const key of enabled) {
       app.querySelector('[data-toggle="' + key + '"]').checked = true;
       document.getElementById("choices-" + key).hidden = false;
@@ -556,6 +600,8 @@ app.addEventListener("click", (e) => {
   }
   const el = e.target.closest("[data-action]"),
     action = el?.dataset.action;
+  if (action === "find-characteristic") return setSearchOpen(true);
+  if (action === "close-search") return setSearchOpen(false);
   if (action === "menu") return togglePopup("record-menu", el);
   if (action === "help") return togglePopup("help-text", el);
   closePopups();
