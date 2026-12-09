@@ -212,6 +212,7 @@ function sectionProgress(fields, label) {
   return `<div class="inline-progress" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="${fields.length}" aria-valuenow="${done}" style="--fraction:${fields.length ? done / fields.length : 0}"><span></span></div>`;
 }
 let testReview = false;
+let showAllCharacteristics = false;
 function handled(q) {
   return testAnswers(q.id).length || testDraft.omitted[q.id] || testDraft.skipped[q.id];
 }
@@ -245,7 +246,7 @@ function inlineScreen() {
   const available = catalog.filter(q => eligible(q,testAnswers));
   const optional = available.filter(q => !q.required);
   const ordered = [...required,...optional];
-  const next = ordered.find(q => !handled(q));
+  const next = showAllCharacteristics ? null : ordered.find(q => !handled(q));
   const visible = next ? ordered.slice(0, ordered.indexOf(next)+1) : ordered;
   let body;
   const missing = required.filter(q => !testAnswers(q.id).length);
@@ -258,7 +259,10 @@ function inlineScreen() {
     body = fieldCard("Обязательные характеристики",visible.filter(q => q.required),next,sectionProgress(required,"Обязательные характеристики"))
       + fieldCard("Опциональные характеристики",visible.filter(q => !q.required),next,sectionProgress(optional,"Опциональные характеристики"));
   }
-  return `<div class="inline-screen${compactTestHeader ? " compact-header" : ""}${testReview ? " inline-review" : ""}"><div class="inline-toolbar">${button("list",icon("back")+" К списку закупок","backlink")}${testReview ? "" : button("inline-fill","Заполнить 90% обязательных","textbtn")} </div><section class="panel content"><h2 id="view-heading" tabindex="-1">${title}</h2><p class="sub"><span class="tag step-tag">КТРУ ${code}</span></p></section><div class="inline-scroll">${body}${testReview || required.every(handled) ? footer : ""}</div></div>`;
+  const backLink = testReview
+    ? button("all-characteristics",icon("back")+" Ко всем характеристикам","backlink")
+    : button("list",icon("back")+" К списку закупок","backlink");
+  return `<div class="inline-screen${compactTestHeader ? " compact-header" : ""}${testReview ? " inline-review" : ""}"><div class="inline-toolbar">${backLink}${testReview ? "" : button("inline-fill","Заполнить 90% обязательных","textbtn")} </div><section class="panel content"><h2 id="view-heading" tabindex="-1">${title}</h2><p class="sub"><span class="tag step-tag">КТРУ ${code}</span></p></section><div class="inline-scroll">${body}${testReview || required.every(handled) ? footer : ""}</div></div>`;
 }
 function leaveTest() {
   setTestOpen(false);
@@ -267,6 +271,7 @@ function leaveTest() {
   window.scrollTo(0,0);
 }
 function setTestOpen(open) {
+  showAllCharacteristics = false;
   compactTestHeader = false;
   testReview = open && testDraft.saved && catalog.filter(q=>eligible(q,testAnswers)).every(handled);
   showTest = open;
@@ -434,7 +439,7 @@ function changeInline(field) {
   // Measure the final layout before either row begins to animate.
   list.scrollTop = scrollTop;
   if (entering && (isNew || restoreFocus)) revealInline(entering, false, newReviewButton);
-  if (!entering && app.querySelector('[data-action="inline-review"]')) list.scrollTop = list.scrollHeight;
+  if (!showAllCharacteristics && !entering && app.querySelector('[data-action="inline-review"]')) list.scrollTop = list.scrollHeight;
   const destination = list.scrollTop;
   if (closed && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const duration = 300;
@@ -740,6 +745,13 @@ app.onclick = e => {
   const menu=app.querySelector("#record-menu"),trigger=app.querySelector('[data-action=menu]');
   if(menu){menu.hidden=action==="menu" ? !menu.hidden : true;trigger.setAttribute("aria-expanded",String(!menu.hidden));}
   switch(action){
+    case "all-characteristics":
+      testReview = false;
+      showAllCharacteristics = true;
+      compactTestHeader = false;
+      render();
+      app.querySelector("#view-heading").focus({preventScroll:true});
+      break;
     case "inline-fill": fillTestToNinety(); break;
     case "inline-review": validateDescription(); break;
     case "show-sizes": {
