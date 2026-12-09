@@ -20,6 +20,11 @@ export const Options = { name: "Выбор ответа", render: () => `<div cl
   <label class="optional-switch">Диагональ экрана<input type="checkbox" role="switch"></label></div>` };
 export const Icons = { name: "Иконки", render: () => `<div class="actions">${["back","next","help","more","chevron","filled","empty","warning"].map(icon).join("")}</div>` };
 
+export const StatusIcons16 = {
+  name: "Статусы характеристик · 16 × 16",
+  render: () => `<div class="actions">${["empty", "filled", "warning"].map(name => `<span class="status">${icon(name)}</span>`).join("")}</div>`,
+};
+
 export const StatusIcons24 = {
   name: "Статусы характеристик · 24 × 24",
   render: () => `<div class="actions">${["pending", "filled", "skipped"].map(fieldStatus).join("")}</div>`,

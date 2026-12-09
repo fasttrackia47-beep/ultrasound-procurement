@@ -16,8 +16,11 @@ const paths = {
 };
 const assetsByName = {
   warning: new URL("./icons/warning.svg", import.meta.url).href,
+  warning24: new URL("./icons/warning-24.svg", import.meta.url).href,
   filled: new URL("./icons/answer-confirmed.svg", import.meta.url).href,
+  filled24: new URL("./icons/answer-confirmed-24.svg", import.meta.url).href,
   empty: new URL("./icons/empty.svg", import.meta.url).href,
+  empty24: new URL("./icons/empty-24.svg", import.meta.url).href,
   chevron: new URL("./icons/chevron.svg", import.meta.url).href,
   help: new URL("./icons/help.svg", import.meta.url).href,
   more: new URL("./icons/more.svg", import.meta.url).href,
@@ -40,9 +43,9 @@ export function icon(name) {
   );
 }
 const fieldStatuses = {
-  pending: { label: "Ожидает ответа", symbol: icon("empty") },
-  filled: { label: "Ответ сохранён", symbol: icon("filled") },
-  skipped: { label: "Вопрос пропущен", symbol: icon("warning") },
+  pending: { label: "Ожидает ответа", symbol: icon("empty24") },
+  filled: { label: "Ответ сохранён", symbol: icon("filled24") },
+  skipped: { label: "Вопрос пропущен", symbol: icon("warning24") },
 };
 
 export function fieldStatus(state) {

@@ -252,8 +252,8 @@ function inlineScreen() {
   const footer = button("inline-review",testReview ? "Проверить ещё раз" : "Проверить описание","primary button-large");
   if (testReview) {
     body = missing.length ? `<section class="panel content inline-characteristics review-missing"><header><h3 aria-live="polite">${missingHeading(missing.length)}</h3><p class="sub">Ответьте на вопросы ниже и повторите проверку. Если ответов пока нет, можно вернуться к списку закупок и продолжить позже.</p></header><div class="inline-fields">${missing.map(q => inlineField(q,true)).join("")}</div></section>` : "";
-    body += reviewGroup("required","Заполненные обязательные характеристики",required.filter(q => testAnswers(q.id).length))
-      + reviewGroup("optional","Выбранные опциональные характеристики",optional.filter(q => testAnswers(q.id).length));
+    body += reviewGroup("required","Обязательные характеристики",required.filter(q => testAnswers(q.id).length))
+      + reviewGroup("optional","Опциональные характеристики",optional.filter(q => testAnswers(q.id).length));
   } else {
     body = fieldCard("Обязательные характеристики",visible.filter(q => q.required),next,sectionProgress(required,"Обязательные характеристики"))
       + fieldCard("Опциональные характеристики",visible.filter(q => !q.required),next,sectionProgress(optional,"Опциональные характеристики"));
