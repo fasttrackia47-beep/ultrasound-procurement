@@ -262,7 +262,7 @@ function inlineScreen() {
   const backLink = testReview
     ? button("all-characteristics",icon("back")+" Ко всем характеристикам","backlink")
     : button("list",icon("back")+" К списку закупок","backlink");
-  return `<div class="inline-screen${compactTestHeader ? " compact-header" : ""}${testReview ? " inline-review" : ""}"><div class="inline-toolbar">${backLink}${testReview ? "" : button("inline-fill","Заполнить 90% обязательных","textbtn")} </div><section class="panel content"><h2 id="view-heading" tabindex="-1">${title}</h2><p class="sub"><span class="tag step-tag">КТРУ ${code}</span></p></section><div class="inline-scroll">${body}${testReview || required.every(handled) ? footer : ""}</div></div>`;
+  return `<div class="inline-screen${compactTestHeader ? " compact-header" : ""}${testReview ? " inline-review" : ""}"><div class="inline-toolbar">${backLink}${testReview ? "" : button("inline-fill","Заполнить 90% обязательных","textbtn")} </div><section class="panel content"><h2 id="view-heading" tabindex="-1">${title}</h2><p class="sub"><span class="tag step-tag">КТРУ ${code}</span></p></section><div class="inline-scroll"><div class="inline-scroll-content">${body}${testReview || required.every(handled) ? footer : ""}</div></div></div>`;
 }
 function leaveTest() {
   setTestOpen(false);

@@ -827,7 +827,7 @@ main { padding: 8px clamp(16px, 3vw, 48px) 24px; }
 .inline-screen > .panel:first-of-type {flex:none}
 .inline-screen > .inline-characteristics {flex:0 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .inline-characteristics h3 {flex:none}
-.inline-scroll {min-height:0;overflow:auto;overscroll-behavior:contain;overflow-anchor:none;scrollbar-width:none}
+.inline-scroll {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;overflow-anchor:none;scrollbar-width:none}
 .inline-scroll::-webkit-scrollbar {display:none}
 .inline-field:last-child > .inline-choices > button:last-child {margin-bottom:0}
 .inline-characteristics {margin-top:16px;padding-bottom:var(--pad)}
@@ -891,7 +891,6 @@ button:disabled {cursor:default}
 .inline-screen.compact-header > .panel:first-of-type {padding-block:16px}
 .inline-screen.compact-header > .panel:first-of-type h2,.review-group > summary {font-size:16px;line-height:24px;font-weight:600}
 .inline-screen.compact-header > .panel:first-of-type .sub {max-height:0;overflow:hidden;margin-top:0;opacity:0}
-.compact-header .inline-fields {min-height:calc(100% + 1px)}
 @media (prefers-reduced-motion:no-preference) {
   .inline-progress span {transition:transform 300ms ease-in-out}
   .inline-screen > .panel:first-of-type {transition:padding 300ms ease-in-out}
@@ -907,11 +906,12 @@ button:disabled {cursor:default}
 .inline-scroll .inline-characteristics {margin-top:0;padding-top:0}
 .inline-scroll .inline-characteristics + .inline-characteristics {margin-top:16px}
 .inline-characteristics > header {position:sticky;top:0;z-index:1;background:white;padding:var(--pad) 0 4px}
-.inline-scroll > .primary {width:100%;margin-top:16px}
+.inline-scroll-content > .primary {width:100%;margin-top:16px}
 .inline-review .review-missing header {position:static;padding-bottom:16px}
 .review-missing .inline-field:last-child .options:last-child {margin-bottom:0}
 .inline-review .review-missing h3 {color:var(--ink)}
-.compact-header .inline-fields {min-height:0}
+/* Keep a scroll position above zero when shrinking the header makes the content fit. */
+.compact-header .inline-scroll-content {min-height:calc(100% + 1px)}
 .inline-toolbar {display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
 .inline-toolbar .textbtn {color:var(--blue)}
 .inline-field summary[aria-disabled="true"] {cursor:default;background:transparent}
