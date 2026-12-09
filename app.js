@@ -432,6 +432,8 @@ function changeInline(field) {
     // Keep the outgoing choices visible while their space contracts.
     const outgoing = field.querySelector(".inline-choices").cloneNode(true);
     outgoing.inert = true;
+    // Keep the animated copy out of the live radio group so it cannot clear the saved selection.
+    outgoing.querySelectorAll('input[type="radio"]').forEach(input => input.removeAttribute("name"));
     outgoing.style.top = choicesTop + "px";
     closed.querySelector("summary").append(outgoing);
     outgoing.classList.add("leaving-choices");
