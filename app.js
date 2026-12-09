@@ -126,7 +126,7 @@ function question() {
   return `<section class="panel question"><div class="content"><div class="question-title"><h2 id="view-heading" tabindex="-1">${title}</h2>${stepTag(index+1,steps.length)}</div><p class="sub">${note}</p>
     <div class="options" aria-labelledby="view-heading" role="${q.multiple || isOptionalFlag(q) ? "group" : "radiogroup"}">${options(q, answers(q.id), "answer")}</div>
     <p class="error" id="answer-hint" hidden role="alert">Выберите ответ или нажмите «Пропустить»</p></div>
-    <div class="actions">${button("back",icon("back"),"iconbtn",'aria-label="Назад"')}${button("skip","Пропустить","textbtn")}${button("continue", (index === steps.length-1 ? "Проверить описание" : "Продолжить")+" "+icon("next"),"primary")}</div></section>
+    <div class="actions">${button("back",icon("back"),"iconbtn",'aria-label="Назад"')}${button("skip","Пропустить","textbtn")}${button("continue", (index === steps.length-1 ? "Проверить заполнение" : "Продолжить")+" "+icon("next"),"primary")}</div></section>
     <aside class="panel sidebar live-description"><h2>Описание позиции</h2><div class="summary">${description()}</div></aside>`;
 }
 function optionalRow(q) {
@@ -249,7 +249,7 @@ function inlineScreen() {
   const visible = next ? ordered.slice(0, ordered.indexOf(next)+1) : ordered;
   let body;
   const missing = required.filter(q => !testAnswers(q.id).length);
-  const footer = button("inline-review",testReview ? "Проверить ещё раз" : "Проверить описание","primary button-large");
+  const footer = button("inline-review","Проверить заполнение","primary button-large");
   if (testReview) {
     body = missing.length ? `<section class="panel content inline-characteristics review-missing"><header><h3 aria-live="polite">${missingHeading(missing.length)}</h3><p class="sub">Ответьте на вопросы ниже и повторите проверку. Если ответов пока нет, можно вернуться к списку закупок и продолжить позже.</p></header><div class="inline-fields">${missing.map(q => inlineField(q,true)).join("")}</div></section>` : "";
     body += reviewGroup("required","Обязательные характеристики",required.filter(q => testAnswers(q.id).length))
@@ -297,7 +297,7 @@ function scheduleInline(field, skip = false) {
       heading.textContent = missingHeading(remaining);
       if (!remaining) {
         const header = heading.closest("header");
-        header.querySelector(".sub").textContent = "Проверьте описание ещё раз.";
+        header.querySelector(".sub").textContent = "Проверьте заполнение ещё раз.";
       }
     }
     const value = field.querySelector(".value");
@@ -347,7 +347,7 @@ app.addEventListener("scroll", event => {
   compactTestHeader = list.scrollTop > 0;
   list.closest(".inline-screen").classList.toggle("compact-header", compactTestHeader);
 }, true);
-function revealInline(field, smooth = true) {
+function revealInline(field, smooth = true, reviewButton = null) {
   if (!field?.isConnected) return;
   const list = field.closest(".inline-scroll");
   const box = field.getBoundingClientRect();
@@ -356,8 +356,16 @@ function revealInline(field, smooth = true) {
   const bottomGap = parseFloat(getComputedStyle(card).paddingBottom);
   const top = viewport.top + card.querySelector("header").offsetHeight;
   const bottom = viewport.bottom - bottomGap;
-  const delta = box.height > bottom - top || box.bottom > bottom
-    ? box.bottom - bottom : Math.min(0, box.top - top);
+  let delta;
+  if (reviewButton) {
+    // Reveal the new action only as far as the optional section heading allows.
+    const actionOverflow = reviewButton.getBoundingClientRect().bottom - viewport.bottom;
+    const spaceAbove = card.getBoundingClientRect().top - viewport.top;
+    delta = Math.min(Math.max(0, actionOverflow), spaceAbove);
+  } else {
+    delta = box.height > bottom - top || box.bottom > bottom
+      ? box.bottom - bottom : Math.min(0, box.top - top);
+  }
   if (Math.abs(delta) > 1) list.scrollBy({top:delta, behavior:smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant"});
 }
 const validationDialog = document.querySelector("#validation-dialog");
@@ -399,6 +407,7 @@ function changeInline(field) {
   const previous = new Map(Array.from(app.querySelectorAll(".inline-field"), el => [el.dataset.field, el]));
   const restoreFocus = field.contains(document.activeElement);
   const focused = document.activeElement;
+  const hadReviewButton = Boolean(app.querySelector('[data-action="inline-review"]'));
   const previousBars = [...app.querySelectorAll(".inline-progress")];
   render();
   app.querySelectorAll(".inline-progress").forEach((fresh, i) => {
@@ -421,9 +430,10 @@ function changeInline(field) {
   const entering = nextId ? app.querySelector(`[data-field="${nextId}"]`) : null;
   const list = app.querySelector(".inline-scroll");
   const isNew = entering?.isConnected && !previous.has(entering.dataset.field);
+  const newReviewButton = hadReviewButton ? null : list.querySelector('[data-action="inline-review"]');
   // Measure the final layout before either row begins to animate.
   list.scrollTop = scrollTop;
-  if (entering && (isNew || restoreFocus)) revealInline(entering, false);
+  if (entering && (isNew || restoreFocus)) revealInline(entering, false, newReviewButton);
   if (!entering && app.querySelector('[data-action="inline-review"]')) list.scrollTop = list.scrollHeight;
   const destination = list.scrollTop;
   if (closed && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -464,7 +474,7 @@ function changeInline(field) {
         } else {
           if (!cancelled && list.isConnected) {
             list.scrollTop = destination;
-            if (isNew) revealInline(entering);
+            if (isNew) revealInline(entering, true, newReviewButton);
           }
           listeners.abort();
         }

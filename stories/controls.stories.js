@@ -9,7 +9,7 @@ export const Buttons = { name: "Кнопки", render: () => `<div class="action
   ${button("save", "Сохранить описание", "secondary", "disabled")}</div>` };
 export const LargePrimary = {
   name: "Основная кнопка · 56 px",
-  render: () => button("inline-review", "Проверить внесённые данные", "primary button-large"),
+  render: () => button("inline-review", "Проверить заполнение", "primary button-large"),
 };
 export const Tags = { name: "Теги", render: () => `<div class="tags">
   ${positionTags("Черновик сохранён", "26.60.12.132-00000036")}${stepTag(3,4)}</div>` };
