@@ -202,23 +202,26 @@ function inlineField(q, open) {
     return `<label class="option"><input type="${q.multiple ? "checkbox" : "radio"}" name="inline-${q.id}" value="${i}" ${checked ? "checked" : ""}><span>${v}</span></label>`;
   }).join("");
   const omit = !q.required && !flag ? `<label class="option"><input type="${q.multiple ? "checkbox" : "radio"}" name="inline-${q.id}" value="omit" ${testDraft.omitted[q.id] ? "checked" : ""}><span>Не требуется</span></label>` : "";
-  const completed = selected.length > 0 || testDraft.omitted[q.id];
+  const completed = answered(q);
   const mark = fieldStatus(skipped ? "skipped" : completed ? "filled" : "pending");
   return `<details class="inline-field" data-field="${q.id}" ${open ? "open" : ""}><summary ${current ? 'aria-disabled="true" tabindex="-1"' : ""}>${mark}<span class="label">${fullLabel(q)}</span><span class="value${testDraft.omitted[q.id] && !skipped ? " omitted-value" : ""}">${value}</span>${current ? "" : icon("chevron")}</summary><div class="inline-choices"><div class="options">${inputs}${omit}</div>${testReview ? "" : button("inline-skip","Пропустить","secondary")}${q.multiple ? button("inline-done","Продолжить","primary",selected.length || testDraft.omitted[q.id] ? "" : "disabled") : ""}</div></details>`;
 }
 let compactTestHeader = false;
 function sectionProgress(fields, label) {
-  const done = fields.filter(handled).length;
-  return `<div class="inline-progress" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="${fields.length}" aria-valuenow="${done}" style="--fraction:${fields.length ? done / fields.length : 0}"><span></span></div>`;
+  const done = fields.filter(answered).length;
+  return `<div class="progress-heading"><h3>${label}</h3><span class="sub">Заполнено ${done} из ${fields.length}</span></div><div class="inline-progress" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="${fields.length}" aria-valuenow="${done}" style="--fraction:${fields.length ? done / fields.length : 0}"><span></span></div>`;
 }
 let testReview = false;
 let showAllCharacteristics = false;
-function handled(q) {
-  return testAnswers(q.id).length || testDraft.omitted[q.id] || testDraft.skipped[q.id];
+function answered(q) {
+  return testAnswers(q.id).length > 0 || testDraft.omitted[q.id];
 }
-function fieldCard(title, fields, next, progress = "", extra = "") {
+function handled(q) {
+  return answered(q) || testDraft.skipped[q.id];
+}
+function fieldCard(title, allFields, fields, next) {
   if (!fields.length) return "";
-  return `<section class="panel content inline-characteristics ${extra}"><header><h3>${title}</h3>${progress}</header><div class="inline-fields">${fields.map(q => inlineField(q,q === next)).join("")}</div></section>`;
+  return `<section class="panel content inline-characteristics"><header>${sectionProgress(allFields, title)}</header><div class="inline-fields">${fields.map(q => inlineField(q,q === next)).join("")}</div></section>`;
 }
 function reviewGroup(id, title, fields) {
   if (!fields.length) return "";
@@ -256,8 +259,8 @@ function inlineScreen() {
     body += reviewGroup("required","Обязательные характеристики",required.filter(q => testAnswers(q.id).length))
       + reviewGroup("optional","Опциональные характеристики",optional.filter(q => testAnswers(q.id).length));
   } else {
-    body = fieldCard("Обязательные характеристики",visible.filter(q => q.required),next,sectionProgress(required,"Обязательные характеристики"))
-      + fieldCard("Опциональные характеристики",visible.filter(q => !q.required),next,sectionProgress(optional,"Опциональные характеристики"));
+    body = fieldCard("Обязательные характеристики",required,visible.filter(q => q.required),next)
+      + fieldCard("Опциональные характеристики",optional,visible.filter(q => !q.required),next);
   }
   const backLink = testReview
     ? button("all-characteristics",icon("back")+" Ко всем характеристикам","backlink")
